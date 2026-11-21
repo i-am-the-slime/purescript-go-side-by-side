@@ -1,4 +1,5 @@
 <title>PureScript and Go, Line by Line</title>
+<meta charset="utf-8">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
@@ -22,7 +23,7 @@
   --ps: #b794f0; --go: #4cc3e6; --pair: #3a3418; --pair-edge: #d4a72c; --hover: #20252f;
   --tok-kw: #c4a5f5; --tok-str: #8fd18f; --tok-num: #f0a868; --tok-com: #6f788a; --tok-type: #6fd0ee; --tok-def: #e5e8ef;
   color-scheme: dark }
-html, body { height: 100%; }
+html, body, #app { height: 100%; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; }
 .page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; height: 100%; box-sizing: border-box;
   padding-block: 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -58,25 +59,11 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-wi
   .pane .host { height: 52vh; }
 }
 @media (prefers-reduced-motion: no-preference) { .cm-line { transition: background-color .12s; } }
+.hover-info { max-width: 560px; max-height: 300px; overflow: auto; }
+.hover-info pre { margin: 0; padding: 6px 10px; font-family: var(--font-code); font-size: 12px; white-space: pre-wrap; }
+.hover-info .documentation { padding: 6px 10px; border-top: 1px solid var(--rule); font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; color: var(--muted); }
+.hover-info .diagnostic { border-top: 1px solid var(--rule); color: var(--tok-num); }
 </style>
-<div class="page">
-  <nav aria-label="Examples">
-    <h1>PureScript and Go, line by line</h1>
-    <p class="lede">What Iris writes for each example. Hover a line on either side to see where it comes from.</p>
-    <label for="picker" hidden>Example</label>
-    <select id="picker"></select>
-    <div class="list" id="list"></div>
-  </nav>
-  <main>
-    <div class="head">
-      <h2 id="title">Example</h2>
-      <div class="legend"><span>Lines that belong together</span><span class="hint">Click a line to keep it lit, hover a name for its type</span></div>
-    </div>
-    <div class="panes">
-      <section class="pane ps"><header><i class="dot"></i>PureScript <span class="file" id="psfile"></span></header><div class="host" id="pshost"></div></section>
-      <section class="pane go"><header><i class="dot"></i>Go <span class="file" id="gofile"></span></header><div class="host" id="gohost"></div></section>
-    </div>
-  </main>
-</div>
+<div id="app"></div>
 <script id="data" type="application/json"><!-- data --></script>
-<script type="module"><!-- script --></script>
+<script><!-- script --></script>

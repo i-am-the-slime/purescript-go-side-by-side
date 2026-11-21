@@ -1,0 +1,173 @@
+-- | One read-only CodeMirror pane, PureScript or Go, whose lines light up with their partners.
+module SideBySide.CodePane (codePane) where
+
+import Prelude
+
+import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, lineNumbers, syntaxHighlighting, tag, theme)
+import CodeMirror.LegacyModes as LegacyModes
+import CodeMirror.View as View
+import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, noCursor, hoverTooltip, lineAtCoords, lineTop, mouseHandler, readOnly, scrollTop, setLineClasses, setScrollTop, tabSize, viewportHeight)
+import Data.Array as Array
+import Data.Foldable (for_)
+import Data.Int (toNumber)
+import Data.Maybe (Maybe(..), maybe)
+import Data.Nullable (Nullable, null)
+import Data.Nullable as Nullable
+import Data.Traversable (for)
+import Effect (Effect)
+import Effect.Ref as Ref
+import Foreign.Object as Object
+import Type.Row.Homogeneous (class Homogeneous)
+import React.Basic.Hooks (JSX, readRef, useEffect, useLayoutEffect, useRef)
+import React.Basic.Hooks as React
+import SideBySide.Example (Example)
+import SideBySide.Header (headerFolds)
+import SideBySide.Highlight (Lit)
+import SideBySide.Hover (Tip, tipAt)
+import SideBySide.Pairing (Pairing, Side(..), lineClasses, mappedLines)
+import SideBySide.Scroll (scrollFor)
+import SideBySide.Tip (tipElement)
+import Web.DOM (Node)
+import Web.DOM.Element as Element
+import Web.UIEvent.MouseEvent as MouseEvent
+import Yoga.React (component)
+import Yoga.React.DOM.Attributes (reactRef)
+import Yoga.React.DOM (text)
+import Yoga.React.DOM.HTML as H
+
+type Props =
+  { side :: Side
+  , example :: Example
+  , pairing :: Pairing
+  , lit :: Maybe Lit
+  , onHover :: Side -> LineNumber -> Effect Unit
+  , onClick :: Side -> LineNumber -> Effect Unit
+  }
+
+-- | The pane makes its editor when it mounts; the panes are keyed by example, so a new example
+-- | gets new editors.
+codePane :: Props -> JSX
+codePane = component "CodePane" \props -> React.do
+  host <- useRef (null :: Nullable Node)
+  editor <- useRef (Nothing :: Maybe EditorView)
+  useLayoutEffect unit do
+    parent <- readRef host
+    case Nullable.toMaybe parent >>= Element.fromNode of
+      Nothing -> pure (pure unit)
+      Just element -> do
+        view <- makeEditor props element
+        React.writeRef editor (Just view)
+        pure (destroy view)
+  useEffect props.lit do
+    view <- readRef editor
+    for_ view (showLit props)
+    pure (pure unit)
+  pure $ H.section { className: paneClass props.side }
+    [ H.header {} [ H.i { className: "dot" } ([] :: Array JSX), text (language props.side), text " ", H.span { className: "file" } (fileName props) ]
+    , H.div { className: "host", id: hostId props.side, ref: reactRef host } ([] :: Array JSX)
+    ]
+  where
+  hostId PureScript = "pshost"
+  hostId Go = "gohost"
+
+  paneClass PureScript = "pane ps"
+  paneClass Go = "pane go"
+
+  language PureScript = "PureScript"
+  language Go = "Go"
+
+  fileName { side: PureScript, example } = "src/Ex/" <> example.name <> ".purs"
+  fileName { side: Go, example } = Array.intercalate ", " (_.file <$> example.files)
+
+-- | An editor for the pane's side of the example, with the header folded away.
+makeEditor :: Props -> Element.Element -> Effect EditorView
+makeEditor props parent = do
+  self <- Ref.new Nothing
+  view <- createView { parent, state: createState { doc: text, extensions: extensions self } }
+  Ref.write (Just view) self
+  foldLines view (headerFolds text)
+  pure view
+  where
+  text = case props.side of
+    PureScript -> props.example.purs
+    Go -> props.example.go
+
+  extensions self =
+    [ readOnly
+    , noCursor
+    , tabSize (TabSize 4)
+    , lineNumbers
+    , codeFolding { placeholder: (_ <> "  … imports"), title: PlaceholderTitle "Show the imports" }
+    , foldGutter
+    , languageOf props.side
+    , syntaxHighlighting tokenColours
+    , paneTheme
+    , View.lineClasses
+    , hoverTooltip (tooltipAt props)
+    , mouseHandler (MouseEventName "mousemove") (onLine self props.onHover)
+    , mouseHandler (MouseEventName "click") (onLine self props.onClick)
+    ]
+
+  onLine self handle event = do
+    view <- Ref.read self
+    for_ view \editorView -> do
+      line <- lineAtCoords editorView { x: pixels (MouseEvent.clientX event), y: pixels (MouseEvent.clientY event) }
+      handle props.side line
+
+  pixels = Pixels <<< toNumber
+
+  languageOf PureScript = LegacyModes.haskell
+  languageOf Go = LegacyModes.go
+
+-- | What the language server said about the name under the mouse. Only PureScript has hover info.
+tooltipAt :: Props -> LineNumber -> Column -> Effect (Maybe Tooltip)
+tooltipAt props line column = for found \tip -> pure { from: tip.from, to: tip.to, create: tipElement tip }
+  where
+  found :: Maybe Tip
+  found = case props.side of
+    PureScript -> tipAt props.example line column
+    Go -> Nothing
+
+-- | Marks the lines that have partners, lights the lit ones, and scrolls them into view when asked.
+showLit :: Props -> EditorView -> Effect Unit
+showLit props view = do
+  setLineClasses view (lineClasses (mappedLines props.pairing props.side) litLines)
+  when (map _.scrollTo props.lit == Just (Just props.side)) do
+    for_ (Array.head litLines) \target -> do
+      viewport <- { lineTop: _, scrollTop: _, height: _ } <$> lineTop view target <*> scrollTop view <*> viewportHeight view
+      for_ (scrollFor viewport) (setScrollTop view)
+  where
+  litLines = maybe [] (linesOn props.side <<< _.partners) props.lit
+
+  linesOn PureScript = _.pureScript
+  linesOn Go = _.go
+
+tokenColours :: HighlightStyle
+tokenColours = defineHighlightStyle
+  [ { tag: tag "keyword", color: "var(--tok-kw)" }
+  , { tag: tag "string", color: "var(--tok-str)" }
+  , { tag: tag "number", color: "var(--tok-num)" }
+  , { tag: tag "atom", color: "var(--tok-num)" }
+  , { tag: tag "typeName", color: "var(--tok-type)" }
+  , { tag: tag "comment", color: "var(--tok-com)" }
+  , { tag: tag "meta", color: "var(--tok-com)" }
+  ]
+
+paneTheme :: Extension
+paneTheme = theme $ Object.fromHomogeneous
+  { "&": style { height: "100%", color: "var(--tok-def)", backgroundColor: "var(--panel)", fontSize: "12.5px" }
+  , "&.cm-focused": style { outline: "none" }
+  , ".cm-scroller": style { fontFamily: "var(--font-code)", lineHeight: "1.55" }
+  , ".cm-content": style { padding: "6px 0", cursor: "default" }
+  , ".cm-gutters": style { backgroundColor: "var(--panel)", color: "var(--tok-com)", borderRight: "1px solid var(--rule)" }
+  , ".cm-lineNumbers .cm-gutterElement": style { padding: "0 8px 0 6px", minWidth: "22px", fontVariantNumeric: "tabular-nums" }
+  , ".cm-foldGutter .cm-gutterElement": style { color: "var(--muted)", cursor: "pointer", padding: "0 4px" }
+  , ".cm-line": style { padding: "0 10px" }
+  , ".cm-line.mapped": style { cursor: "pointer" }
+  , ".cm-line.lit": style { backgroundColor: "var(--pair)", boxShadow: "inset 3px 0 0 var(--pair-edge)" }
+  , ".cm-foldPlaceholder": style { backgroundColor: "var(--hover)", border: "1px solid var(--rule)", color: "var(--muted)", padding: "0 6px", borderRadius: "4px", cursor: "pointer" }
+  , ".cm-tooltip": style { backgroundColor: "var(--panel)", color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: "6px", boxShadow: "0 6px 20px rgba(0,0,0,.18)" }
+  }
+  where
+  style :: forall r. Homogeneous r String => Record r -> Object.Object String
+  style = Object.fromHomogeneous

@@ -12,20 +12,22 @@
             "foldable-traversable",
             "foreign",
             "foreign-object",
-            "functions",
             "integers",
             "maybe",
             "newtype",
             "nullable",
             "ordered-collections",
             "prelude",
-            "refs",
+            "react-basic",
+            "react-basic-hooks",
             "strings",
+            "tuples",
             "web-dom",
-            "web-events",
             "web-html",
             "web-uievents",
-            "yoga-json"
+            "yoga-json",
+            "yoga-react",
+            "yoga-react-dom"
           ]
         },
         "test": {
@@ -685,7 +687,13 @@
     },
     "extra_packages": {
       "codemirror": {
-        "path": "../purescript-codemirror6"
+        "path": "../purescript-codemirror"
+      },
+      "yoga-react": {
+        "path": "../purescript-yoga-react"
+      },
+      "yoga-react-dom": {
+        "path": "../purescript-yoga-react-dom"
       }
     }
   },
@@ -709,6 +717,21 @@
         "tailrec",
         "transformers",
         "unsafe-coerce"
+      ]
+    },
+    "aff-promise": {
+      "type": "registry",
+      "version": "4.0.0",
+      "integrity": "sha256-Jgp3y+NWuuAmwz2V3LlWoX+AvxqfVglY77N5zTw8xnI=",
+      "dependencies": [
+        "aff",
+        "control",
+        "effect",
+        "either",
+        "exceptions",
+        "foreign",
+        "prelude",
+        "transformers"
       ]
     },
     "ansi": {
@@ -831,14 +854,28 @@
     },
     "codemirror": {
       "type": "local",
-      "path": "../purescript-codemirror6",
+      "path": "../purescript-codemirror",
       "dependencies": [
         "effect",
         "foreign-object",
+        "functions",
+        "maybe",
+        "newtype",
         "nullable",
         "prelude",
         "strings",
-        "web-dom"
+        "untagged-union",
+        "web-dom",
+        "web-uievents"
+      ]
+    },
+    "console": {
+      "type": "registry",
+      "version": "6.1.0",
+      "integrity": "sha256-3T5PPz1mATZmV0C4GzkCkpLlCa5xG7u8ZNgnLrrrI1Q=",
+      "dependencies": [
+        "effect",
+        "prelude"
       ]
     },
     "const": {
@@ -1026,6 +1063,12 @@
         "unsafe-coerce"
       ]
     },
+    "forgetmenot": {
+      "type": "registry",
+      "version": "0.1.0",
+      "integrity": "sha256-YYLWpHQwJ1zKmPxLo7sZOk+kYuKOpOpRhdz9vwI/p7Q=",
+      "dependencies": []
+    },
     "fork": {
       "type": "registry",
       "version": "6.0.0",
@@ -1113,6 +1156,15 @@
         "prelude"
       ]
     },
+    "indexed-monad": {
+      "type": "registry",
+      "version": "3.0.0",
+      "integrity": "sha256-84PslUkPKyrFUGeq981auE+zODsQO/g8rnqwgcN0zQM=",
+      "dependencies": [
+        "newtype",
+        "prelude"
+      ]
+    },
     "integers": {
       "type": "registry",
       "version": "6.0.0",
@@ -1185,6 +1237,20 @@
         "tailrec",
         "tuples",
         "unfoldable"
+      ]
+    },
+    "literals": {
+      "type": "registry",
+      "version": "1.0.2",
+      "integrity": "sha256-ZkGRFD6gb8etYvyMYpX1Z7lx1Tql7R1VGnD1Dzinup8=",
+      "dependencies": [
+        "integers",
+        "maybe",
+        "numbers",
+        "partial",
+        "prelude",
+        "typelevel-prelude",
+        "unsafe-coerce"
       ]
     },
     "maybe": {
@@ -1533,6 +1599,50 @@
         "tuples"
       ]
     },
+    "react-basic": {
+      "type": "registry",
+      "version": "17.0.0",
+      "integrity": "sha256-RZA6jqfbrFHLXYD1ARlnfHp2YkT9IjUTkUwsk7Rqn8s=",
+      "dependencies": [
+        "effect",
+        "prelude",
+        "record"
+      ]
+    },
+    "react-basic-hooks": {
+      "type": "registry",
+      "version": "9.1.1",
+      "integrity": "sha256-wUZMNNivUj6yJDk3rbgeEgljfv2gq1bPHKHEJbkzyNQ=",
+      "dependencies": [
+        "aff",
+        "aff-promise",
+        "bifunctors",
+        "console",
+        "control",
+        "datetime",
+        "effect",
+        "either",
+        "exceptions",
+        "foldable-traversable",
+        "foreign-object",
+        "functions",
+        "indexed-monad",
+        "integers",
+        "maybe",
+        "newtype",
+        "now",
+        "nullable",
+        "ordered-collections",
+        "prelude",
+        "react-basic",
+        "refs",
+        "tuples",
+        "type-equality",
+        "unsafe-coerce",
+        "unsafe-reference",
+        "web-html"
+      ]
+    },
     "record": {
       "type": "registry",
       "version": "4.0.0",
@@ -1741,6 +1851,30 @@
       "integrity": "sha256-0L1QsaY20OILjfU5TV72d3U/tSjhmL9hJ32WMp857Lk=",
       "dependencies": []
     },
+    "unsafe-reference": {
+      "type": "registry",
+      "version": "5.0.0",
+      "integrity": "sha256-ttSJTQUnK8AK2eGOsfRxLUJEDPL6pnmExjbiOqfwC6I=",
+      "dependencies": [
+        "prelude"
+      ]
+    },
+    "untagged-union": {
+      "type": "registry",
+      "version": "1.0.0",
+      "integrity": "sha256-MQvpb13TZEBoi9n/AoQ7ugniSQqbN6XQmAjii9pqJRk=",
+      "dependencies": [
+        "either",
+        "foreign",
+        "foreign-object",
+        "literals",
+        "maybe",
+        "newtype",
+        "prelude",
+        "tuples",
+        "unsafe-coerce"
+      ]
+    },
     "variant": {
       "type": "registry",
       "version": "8.0.0",
@@ -1846,6 +1980,20 @@
         "web-events"
       ]
     },
+    "web-touchevents": {
+      "type": "registry",
+      "version": "4.0.0",
+      "integrity": "sha256-H02c53BJlHDlAgogj/x8bM7PagJjhMMrMPYy9I7Rf0s=",
+      "dependencies": [
+        "functions",
+        "maybe",
+        "nullable",
+        "prelude",
+        "unsafe-coerce",
+        "web-events",
+        "web-uievents"
+      ]
+    },
     "web-uievents": {
       "type": "registry",
       "version": "5.0.0",
@@ -1898,6 +2046,38 @@
         "unsafe-coerce",
         "variant",
         "yoga-tree"
+      ]
+    },
+    "yoga-react": {
+      "type": "local",
+      "path": "../purescript-yoga-react",
+      "dependencies": [
+        "effect",
+        "prelude",
+        "react-basic",
+        "react-basic-hooks"
+      ]
+    },
+    "yoga-react-dom": {
+      "type": "local",
+      "path": "../purescript-yoga-react-dom",
+      "dependencies": [
+        "datetime",
+        "effect",
+        "forgetmenot",
+        "functions",
+        "nullable",
+        "prelude",
+        "react-basic",
+        "react-basic-hooks",
+        "record",
+        "type-equality",
+        "typelevel-prelude",
+        "unsafe-coerce",
+        "web-dom",
+        "web-events",
+        "web-html",
+        "web-touchevents"
       ]
     },
     "yoga-tree": {

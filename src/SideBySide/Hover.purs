@@ -2,7 +2,6 @@
 module SideBySide.Hover
   ( Hover
   , Diagnostic
-  , Column(..)
   , Tip
   , tipAt
   ) where
@@ -13,21 +12,12 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..), maybe)
 import Data.String (Pattern(..))
 import Data.String as String
-import Data.Newtype (class Newtype)
-import SideBySide.Pairing (LineNumber(..))
+import CodeMirror.View (Column(..), LineNumber(..))
 
 -- | Lines count from 1, columns from 0, both as the extractor wrote them.
 type Hover = { line :: Int, from :: Int, to :: Int, text :: String }
 
 type Diagnostic = { line :: Int, from :: Int, to :: Int, severity :: String, message :: String }
-
--- | A position within a line, in UTF-16 code units from its start.
-newtype Column = Column Int
-
-derive instance Newtype Column _
-derive newtype instance Eq Column
-derive newtype instance Ord Column
-derive newtype instance Show Column
 
 type Tip =
   { from :: Column

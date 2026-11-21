@@ -8,14 +8,15 @@ import Data.Newtype (un)
 import Effect (Effect)
 import SideBySide.Example (Example, table)
 import SideBySide.Header (headerFolds)
-import SideBySide.Hover (Column(..), tipAt)
-import SideBySide.Pairing (LineNumber(..), Side(..), lineClasses, mappedLines, pairing, partners)
-import SideBySide.Scroll (Pixels(..), scrollFor)
+import CodeMirror.View (Column(..), LineClass(..), LineNumber(..), Pixels(..))
+import SideBySide.Highlight (clickLine, hoverLine, initialHighlight)
+import SideBySide.Hover (tipAt)
+import SideBySide.Pairing (Side(..), lineClasses, mappedLines, pairing, partners)
+import SideBySide.Scroll (scrollFor)
 import Test.Spec (Spec, describe, it)
 import Test.Spec.Assertions (shouldEqual, shouldSatisfy)
 import Test.Spec.Reporter.Console (consoleReporter)
 import Test.Spec.Runner.Node (runSpecAndExitProcess)
-import Web.HTML.Common (ClassName(..))
 
 main :: Effect Unit
 main = runSpecAndExitProcess [ consoleReporter ] do
@@ -24,6 +25,7 @@ main = runSpecAndExitProcess [ consoleReporter ] do
   headerSpec
   hoverSpec
   tableSpec
+  highlightSpec
 
 pairingSpec :: Spec Unit
 pairingSpec = describe "Pairing" do
@@ -45,7 +47,7 @@ pairingSpec = describe "Pairing" do
     mappedLines pairs PureScript `shouldEqual` [ LineNumber 10, LineNumber 12 ]
 
   it "marks lit lines as lit as well as mapped" do
-    (lineClasses [ LineNumber 2, LineNumber 3, LineNumber 5 ] [ LineNumber 5 ] <#> \{ line, className } -> line /\ un ClassName className)
+    (lineClasses [ LineNumber 2, LineNumber 3, LineNumber 5 ] [ LineNumber 5 ] <#> \{ line, className } -> line /\ un LineClass className)
       `shouldEqual` [ LineNumber 2 /\ "mapped", LineNumber 3 /\ "mapped", LineNumber 5 /\ "mapped lit" ]
 
 scrollSpec :: Spec Unit
@@ -104,3 +106,23 @@ tableSpec = describe "Chapters" do
   where
   example :: String -> Example
   example name = { name, purs: "", go: "", map: [], files: [], hovers: [], diagnostics: [] }
+
+highlightSpec :: Spec Unit
+highlightSpec = describe "Lighting lines" do
+  let pairs = pairing [ Nothing, Just 10, Just 10, Nothing, Just 12 ]
+  let start = initialHighlight pairs
+
+  it "starts with the first paired Go line lit, scrolling nothing" do
+    start.lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ] }, scrollTo: Nothing }
+
+  it "follows the mouse and scrolls the other pane" do
+    (hoverLine pairs PureScript (LineNumber 12) start).lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 12 ], go: [ LineNumber 5 ] }, scrollTo: Just Go }
+
+  it "lights nothing over a line without partners" do
+    (hoverLine pairs Go (LineNumber 4) start).lit `shouldEqual` Nothing
+
+  it "keeps a clicked line lit while the mouse moves on, until it's clicked again" do
+    let pinned = clickLine pairs Go (LineNumber 5) start
+    (hoverLine pairs Go (LineNumber 2) pinned).lit `shouldEqual` pinned.lit
+    let released = clickLine pairs Go (LineNumber 5) pinned
+    (hoverLine pairs Go (LineNumber 2) released).lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ] }, scrollTo: Just PureScript }

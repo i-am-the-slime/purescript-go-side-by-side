@@ -8,6 +8,7 @@ module Extract where
 
 import Script.Prelude
 
+import Control.Alt ((<|>))
 import Data.Array as Array
 import Data.Foldable (foldl)
 import Data.Int as Int
@@ -75,8 +76,16 @@ exampleNames project = do
 examplesDir :: String -> String
 examplesDir project = pathJoin project "src/Ex"
 
+-- | The Iris that compiles the examples: `EXAMPLES_IRIS`, else `IRIS`, else the one on the PATH.
 iris :: forall r. Om r () String
-iris = fromMaybe "iris" <$> (lookupEnv "IRIS" # liftEffect)
+iris = do
+  examplesIris <- lookupEnv "EXAMPLES_IRIS" # liftEffect
+  scriptIris <- lookupEnv "IRIS" # liftEffect
+  pure (fromMaybe "iris" (examplesIris <|> scriptIris))
+
+-- | The Iris whose language server answers the hovers: `IRIS`, else the one on the PATH.
+languageServer :: forall r. Om r () String
+languageServer = fromMaybe "iris" <$> (lookupEnv "IRIS" # liftEffect)
 
 -- | Asks for a directive before every statement when this Iris can write them.
 lineDirectivesFlag :: forall r. Om r () (Maybe String)
@@ -207,7 +216,7 @@ endsWith suffix text = isJust (String.stripSuffix (Pattern suffix) text)
 -- | Opens every example in `iris lsp`, asks for a hover on every name, and keeps what comes back.
 languageServerInfo :: forall r. String -> Array Compiled -> Om r () (Map String Info)
 languageServerInfo project examples = do
-  program <- iris
+  program <- languageServer
   temporary <- fromMaybe "/tmp" <$> (lookupEnv "TMPDIR" # liftEffect)
   scratch <- mkdtemp (pathJoin temporary "side-by-side-lsp-")
   write (pathJoin scratch "initialize") (frame initialize)

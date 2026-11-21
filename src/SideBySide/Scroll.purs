@@ -1,19 +1,11 @@
 -- | Keeping a lit line in view without jumping around when it already is.
-module SideBySide.Scroll (Pixels(..), Viewport, scrollFor) where
+module SideBySide.Scroll (Viewport, scrollFor) where
 
 import Prelude
 
+import CodeMirror.View (Pixels(..))
 import Data.Maybe (Maybe(..))
-import Data.Newtype (class Newtype, un)
-
-newtype Pixels = Pixels Number
-
-derive instance Newtype Pixels _
-derive newtype instance Eq Pixels
-derive newtype instance Ord Pixels
-derive newtype instance Show Pixels
-derive newtype instance Semiring Pixels
-derive newtype instance Ring Pixels
+import Data.Newtype (un)
 
 type Viewport = { lineTop :: Pixels, scrollTop :: Pixels, height :: Pixels }
 

@@ -8,20 +8,22 @@ package:
     - foldable-traversable
     - foreign
     - foreign-object
-    - functions
     - integers
     - maybe
     - newtype
     - nullable
     - ordered-collections
     - prelude
-    - refs
+    - react-basic
+    - react-basic-hooks
     - strings
+    - tuples
     - web-dom
-    - web-events
     - web-html
     - web-uievents
     - yoga-json
+    - yoga-react
+    - yoga-react-dom
   test:
     main: Test.Main
     dependencies:
@@ -32,4 +34,8 @@ workspace:
     registry: 77.9.0
   extraPackages:
     codemirror:
-      path: ../purescript-codemirror6
+      path: ../purescript-codemirror
+    yoga-react:
+      path: ../purescript-yoga-react
+    yoga-react-dom:
+      path: ../purescript-yoga-react-dom

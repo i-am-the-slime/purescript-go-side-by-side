@@ -2,3 +2,4 @@ node_modules/
 output/
 .spago/
 dist/
+.spec-results

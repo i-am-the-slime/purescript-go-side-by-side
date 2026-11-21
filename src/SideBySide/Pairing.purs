@@ -1,7 +1,7 @@
 -- | Which PureScript lines and Go lines belong together.
 module SideBySide.Pairing
   ( Side(..)
-  , LineNumber(..)
+  , module CodeMirror.View
   , Pairing
   , Partners
   , pairing
@@ -18,9 +18,8 @@ import Data.FoldableWithIndex (foldlWithIndex)
 import Data.Map (Map)
 import Data.Map as Map
 import Data.Maybe (Maybe(..))
-import Data.Newtype (class Newtype)
 import Data.Set as Set
-import Web.HTML.Common (ClassName(..))
+import CodeMirror.View (LineClass(..), LineNumber(..))
 
 data Side = PureScript | Go
 
@@ -29,14 +28,6 @@ derive instance Eq Side
 instance Show Side where
   show PureScript = "PureScript"
   show Go = "Go"
-
--- | A line in an editor, counted from 1.
-newtype LineNumber = LineNumber Int
-
-derive instance Newtype LineNumber _
-derive newtype instance Eq LineNumber
-derive newtype instance Ord LineNumber
-derive newtype instance Show LineNumber
 
 newtype Pairing = Pairing
   { goToPureScript :: Map LineNumber LineNumber
@@ -81,7 +72,7 @@ other PureScript = Go
 other Go = PureScript
 
 -- | Every line with a partner is "mapped"; the ones lit right now are also "lit".
-lineClasses :: Array LineNumber -> Array LineNumber -> Array { line :: LineNumber, className :: ClassName }
+lineClasses :: Array LineNumber -> Array LineNumber -> Array { line :: LineNumber, className :: LineClass }
 lineClasses mapped lit = mapped <#> \line -> { line, className: classFor line }
   where
-  classFor line = ClassName (if Array.elem line lit then "mapped lit" else "mapped")
+  classFor line = LineClass (if Array.elem line lit then "mapped lit" else "mapped")

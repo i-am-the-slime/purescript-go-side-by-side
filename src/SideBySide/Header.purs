@@ -8,7 +8,7 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..), isJust)
 import Data.String (Pattern(..))
 import Data.String as String
-import SideBySide.Pairing (LineNumber(..))
+import CodeMirror.View (LineNumber(..))
 
 type Fold = { from :: LineNumber, to :: LineNumber }
 
