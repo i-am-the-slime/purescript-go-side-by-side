@@ -25,6 +25,7 @@ import Type.Row.Homogeneous (class Homogeneous)
 import React.Basic.Hooks (JSX, readRef, useEffect, useLayoutEffect, useRef)
 import React.Basic.Hooks as React
 import SideBySide.Example (Example)
+import SideBySide.Files (Shown, toGlobal, toLocal)
 import SideBySide.Header (headerFolds)
 import SideBySide.Highlight (Lit)
 import SideBySide.Hover (Tip, tipAt)
@@ -42,6 +43,8 @@ import Yoga.React.DOM.HTML as H
 type Props =
   { side :: Side
   , example :: Example
+  , shown :: Shown
+  , heading :: JSX
   , pairing :: Pairing
   , lit :: Maybe Lit
   , onHoverLine :: Side -> LineNumber -> Effect Unit
@@ -68,7 +71,7 @@ codePane = component "CodePane" \props -> React.do
     for_ view (showLit props)
     pure (pure unit)
   pure $ H.section { className: paneClass props.side }
-    [ H.header {} [ H.i { className: "dot" } ([] :: Array JSX), text (language props.side), text " ", H.span { className: "file" } (fileName props) ]
+    [ H.header {} [ H.i { className: "dot" } ([] :: Array JSX), text (language props.side), text " ", props.heading ]
     , H.div { className: "host", id: hostId props.side, ref: reactRef host } ([] :: Array JSX)
     ]
   where
@@ -81,9 +84,6 @@ codePane = component "CodePane" \props -> React.do
   language PureScript = "PureScript"
   language Go = "Go"
 
-  fileName { side: PureScript, example } = "src/Ex/" <> example.name <> ".purs"
-  fileName { side: Go, example } = Array.intercalate ", " (_.file <$> example.files)
-
 -- | An editor for the pane's side of the example, with the header folded away.
 makeEditor :: Props -> Element.Element -> Effect EditorView
 makeEditor props parent = do
@@ -93,9 +93,7 @@ makeEditor props parent = do
   foldLines view (headerFolds text)
   pure view
   where
-  text = case props.side of
-    PureScript -> props.example.purs
-    Go -> props.example.go
+  text = props.shown.text
 
   endOfHeader line = _.to <$> Array.find (\fold -> fold.from == line) (headerFolds text)
 
@@ -104,11 +102,11 @@ makeEditor props parent = do
     , noCursor
     , tabSize (TabSize 4)
     , lineNumbersWith
-        [ onGutter (MouseEventName "mouseover") (props.onHoverLine props.side)
-        , onGutter (MouseEventName "mousedown") (props.onClickLine props.side)
+        [ onGutter (MouseEventName "mouseover") hoverLine
+        , onGutter (MouseEventName "mousedown") clickLine
         ]
     , codeFolding { placeholder: (_ <> "  … imports"), title: PlaceholderTitle "Show the imports" }
-    , foldGutterWith [ onGutter (MouseEventName "mouseover") (props.onHoverLine props.side) ]
+    , foldGutterWith [ onGutter (MouseEventName "mouseover") hoverLine ]
     , foldable endOfHeader
     , languageOf props.side
     , syntaxHighlighting tokenColours
@@ -116,17 +114,23 @@ makeEditor props parent = do
     , View.lineClasses
     , View.markClasses
     , hoverTooltip (tooltipAt props)
-    , mouseHandler (MouseEventName "mousemove") (underMouse self { onCode: props.onHoverCode, onBlank: props.onHoverLine })
-    , mouseHandler (MouseEventName "mousedown") (underMouse self { onCode: \_ _ -> pure unit, onBlank: props.onClickLine })
+    , mouseHandler (MouseEventName "mousemove") (underMouse self { onCode: hoverCode, onBlank: hoverLine })
+    , mouseHandler (MouseEventName "mousedown") (underMouse self { onCode: \_ -> pure unit, onBlank: clickLine })
     ]
+
+  hoverLine line = props.onHoverLine props.side (toGlobal props.shown line)
+
+  clickLine line = props.onClickLine props.side (toGlobal props.shown line)
+
+  hoverCode position = props.onHoverCode props.side position { line = toGlobal props.shown position.line }
 
   underMouse self handlers event = do
     view <- Ref.read self
     for_ view \editorView -> do
       character <- characterAtCoords editorView (coordinates event)
       case character of
-        Just position | not (blankAt position) -> handlers.onCode props.side position
-        _ -> lineAtCoords editorView (coordinates event) >>= handlers.onBlank props.side
+        Just position | not (blankAt position) -> handlers.onCode position
+        _ -> lineAtCoords editorView (coordinates event) >>= handlers.onBlank
 
   coordinates event = { x: pixels (MouseEvent.clientX event), y: pixels (MouseEvent.clientY event) }
 
@@ -154,18 +158,22 @@ tooltipAt props line column = for found \tip -> pure { from: tip.from, to: tip.t
 -- | view when asked.
 showLit :: Props -> EditorView -> Effect Unit
 showLit props view = do
-  setLineClasses view (lineClasses (mappedLines props.pairing props.side) litLines)
+  setLineClasses view (lineClasses (local (mappedLines props.pairing props.side)) litLines)
   setMarkClasses view (spanMarks litSpans)
   when (map _.scrollTo props.lit == Just (Just props.side)) do
     for_ (Array.head (Array.sort (litLines <> (_.line <$> litSpans)))) \target -> do
       viewport <- { lineTop: _, scrollTop: _, height: _ } <$> lineTop view target <*> scrollTop view <*> viewportHeight view
       for_ (scrollFor viewport) (setScrollTop view)
   where
-  litLines = maybe [] (linesOn props.side <<< _.partners) props.lit
+  litLines = local (maybe [] (linesOn props.side <<< _.partners) props.lit)
 
   litSpans = case props.side of
     PureScript -> []
-    Go -> maybe [] _.partners.spans props.lit
+    Go -> Array.mapMaybe localSpan (maybe [] _.partners.spans props.lit)
+
+  local = Array.mapMaybe (toLocal props.shown)
+
+  localSpan span = toLocal props.shown span.line <#> span { line = _ }
 
   linesOn PureScript = _.pureScript
   linesOn Go = _.go

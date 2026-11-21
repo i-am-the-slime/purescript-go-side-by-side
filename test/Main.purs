@@ -6,7 +6,9 @@ import Data.Maybe (Maybe(..), isNothing)
 import Data.Tuple.Nested ((/\))
 import Data.Newtype (un)
 import Effect (Effect)
+import Data.Array as Array
 import SideBySide.Example (Example, table)
+import SideBySide.Files (fileHolding, goFiles, toGlobal, toLocal)
 import SideBySide.Header (headerFolds)
 import CodeMirror.View (Column(..), LineClass(..), LineNumber(..), MarkClass(..), Pixels(..))
 import SideBySide.Highlight (clickLine, hoverCode, hoverLine, initialHighlight)
@@ -26,6 +28,7 @@ main = runSpecAndExitProcess [ consoleReporter ] do
   hoverSpec
   tableSpec
   highlightSpec
+  filesSpec
 
 pairingSpec :: Spec Unit
 pairingSpec = describe "Pairing" do
@@ -129,6 +132,37 @@ tableSpec = describe "Chapters" do
   where
   example :: String -> Example
   example name = { name, purs: "", go: "", map: [], spans: [], files: [], hovers: [], diagnostics: [] }
+
+filesSpec :: Spec Unit
+filesSpec = describe "Go files" do
+  let files = goFiles twoFiles
+
+  it "cuts the Go into its files without the blank line between them" do
+    (files <#> \shown -> shown.file /\ shown.text /\ shown.offset)
+      `shouldEqual` [ "main.go" /\ "package main\n\nfunc main() {}" /\ 0, "main_scalar.go" /\ "package main\nfunc foldLanes() {}" /\ 4 ]
+
+  it "finds the file that holds a line of the Go side" do
+    (fileHolding files <$> [ LineNumber 1, LineNumber 3, LineNumber 5, LineNumber 6 ]) `shouldEqual` [ Just 0, Just 0, Just 1, Just 1 ]
+
+  it "numbers a line within its file and back" do
+    (Array.index files 1 >>= \shown -> toLocal shown (LineNumber 6)) `shouldEqual` Just (LineNumber 2)
+    (Array.index files 1 <#> \shown -> toGlobal shown (LineNumber 2)) `shouldEqual` Just (LineNumber 6)
+
+  it "has no line of another file" do
+    (Array.index files 1 >>= \shown -> toLocal shown (LineNumber 2)) `shouldSatisfy` isNothing
+    (Array.index files 0 >>= \shown -> toLocal shown (LineNumber 5)) `shouldSatisfy` isNothing
+  where
+  twoFiles :: Example
+  twoFiles =
+    { name: "Simd"
+    , purs: ""
+    , go: "package main\n\nfunc main() {}\n\npackage main\nfunc foldLanes() {}"
+    , map: []
+    , spans: []
+    , files: [ { file: "main.go", start: 0 }, { file: "main_scalar.go", start: 4 } ]
+    , hovers: []
+    , diagnostics: []
+    }
 
 highlightSpec :: Spec Unit
 highlightSpec = describe "Lighting lines" do

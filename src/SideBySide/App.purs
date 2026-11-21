@@ -16,6 +16,7 @@ import React.Basic.Hooks (JSX, useEffect, useState')
 import React.Basic.Hooks as React
 import SideBySide.CodePane (codePane)
 import SideBySide.Example (Chapter, Entry)
+import SideBySide.Files (fileHolding, goFiles, pureScriptFile)
 import SideBySide.Highlight (useHighlight)
 import SideBySide.Pairing (Side(..), pairing)
 import Web.HTML (window)
@@ -80,11 +81,51 @@ heading entry = H.div { className: "head" }
       ]
   ]
 
--- | Both panes for one example. The page keys them by the example, so each example starts with
--- | fresh editors and nothing lit.
+-- | Both panes for one example, the Go pane one file at a time. The page keys them by the
+-- | example, so each example starts with fresh editors and nothing lit. Lighting Go lines in
+-- | another file switches the Go pane to that file.
 panes :: { entry :: Entry } -> JSX
 panes = component "Panes" \{ entry } -> React.do
   let pairs = pairing entry.example.map entry.example.spans
+  let files = goFiles entry.example
   highlight <- useHighlight pairs
-  let pane side = codePane { side, example: entry.example, pairing: pairs, lit: highlight.lit, onHoverLine: highlight.hoverLine, onClickLine: highlight.clickLine, onHoverCode: highlight.hoverCode }
-  pure $ H.div { className: "panes" } [ pane PureScript, pane Go ]
+  shownGo /\ setShownGo <- useState' 0
+  useEffect highlight.lit do
+    for_ (highlight.lit >>= fileToShow files shownGo) setShownGo
+    pure (pure unit)
+  let
+    pane side shown heading = codePane
+      { side
+      , example: entry.example
+      , shown
+      , heading
+      , pairing: pairs
+      , lit: highlight.lit
+      , onHoverLine: highlight.hoverLine
+      , onClickLine: highlight.clickLine
+      , onHoverCode: highlight.hoverCode
+      }
+  let pureScript = pureScriptFile entry.example
+  let go = fromMaybe pureScript (Array.index files shownGo)
+  pure $ H.div { className: "panes" }
+    [ pane PureScript pureScript (H.span { className: "file" } pureScript.file)
+    , keyed (entry.example.name <> "/" <> go.file) (pane Go go (tabs files shownGo setShownGo))
+    ]
+  where
+  tabs files shownGo setShownGo = H.span { className: "tabs", role: "tablist" } (Array.mapWithIndex (tab shownGo setShownGo) files)
+
+  tab shownGo setShownGo index shown = H.button
+    { type: "button"
+    , role: "tab"
+    , className: "file"
+    , "aria-selected": index == shownGo
+    , onClick: setShownGo index
+    }
+    shown.file
+
+  -- | The file to switch to when Go lines are lit for the other pane's sake: the shown file while
+  -- | it holds one of them, else the file of the first.
+  fileToShow files shownGo lit = do
+    let holders = fileHolding files <$> Array.sort (lit.partners.go <> (_.line <$> lit.partners.spans))
+    if lit.scrollTo /= Just Go || Array.elem (Just shownGo) holders then Nothing
+    else join (Array.head holders)

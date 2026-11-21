@@ -47,6 +47,11 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-wi
 .pane header .dot { width: 9px; height: 9px; border-radius: 50%; }
 .pane.ps .dot { background: var(--ps); } .pane.go .dot { background: var(--go); }
 .pane header .file { font-family: var(--font-code); font-weight: 400; color: var(--muted); font-size: 12px; }
+.pane header .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-block: -8px; align-self: stretch; }
+.pane header .tabs button { border: 0; background: none; padding: 8px; cursor: pointer; }
+.pane header .tabs button:hover { background: var(--hover); }
+.pane header .tabs button[aria-selected="true"] { color: var(--ink); background: var(--bg); font-weight: 500; }
+.pane header .tabs button:focus-visible { outline: 2px solid var(--go); outline-offset: -2px; }
 .pane .host { min-height: 0; overflow: hidden; position: relative; }
 .pane .host .cm-editor { position: absolute; inset: 0; }
 .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12.5px; flex-wrap: wrap; }
