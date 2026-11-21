@@ -151,38 +151,16 @@ compileExample project lineFlag name = do
 
 type GoLine = { text :: String, origin :: Maybe Int }
 
-type Anchor = { origin :: Int, seen :: Int, indent :: Maybe Int, statement :: Maybe Int }
-
--- | Each Go line without its `//line` directives, with the PureScript line it comes from.
--- |
--- | A directive anchors the lines after it. Lines at the statement's indentation each count one
--- | line further down the PureScript; deeper lines, and lines closing a bracket, belong to the
--- | statement above them. A closing brace or a blank line ends the anchor, and a directive that
--- | points anywhere but the example (a `.go` file, another module) means "no origin".
+-- | Each Go line without its `//line` directives, with the PureScript line it comes from: the line
+-- | the directive above it names, when that directive points into the example. Iris writes one
+-- | before every line with `--line-directives=every`; one that points at a `.go` file or another
+-- | module means "no origin", and so does a blank line.
 pairLines :: String -> String -> Array GoLine
-pairLines origin text = dropTrailingBlanks (foldl step { anchor: Nothing, lines: [] } (String.split (Pattern "\n") text)).lines
+pairLines origin text = dropTrailingBlanks (foldl step { origin: Nothing, lines: [] } (String.split (Pattern "\n") text)).lines
   where
   step acc line = case directive line of
-    Just found -> acc { anchor = if String.contains (Pattern origin) found.file && endsWith origin found.file then Just (anchorAt found.line) else Nothing }
-    Nothing ->
-      if startsWith "func " line then emit acc acc.anchor Nothing line
-      else if startsWith "}" line || line == "" then emit acc Nothing Nothing line
-      else case acc.anchor of
-        Nothing -> emit acc Nothing Nothing line
-        Just anchor -> do
-          let depth = leadingTabs line
-          let indent = fromMaybe depth anchor.indent
-          let opensStatement = depth == indent && not (closesBracket line)
-          let statement = if opensStatement then Just (anchor.origin + anchor.seen) else anchor.statement
-          emit acc (Just anchor { seen = anchor.seen + 1, indent = Just indent, statement = statement }) (Just (fromMaybe anchor.origin statement)) line
-
-  emit acc anchor lineOrigin line = { anchor, lines: Array.snoc acc.lines { text: line, origin: lineOrigin } }
-
-  anchorAt line = { origin: line, seen: 0, indent: Nothing, statement: Nothing }
-
-  closesBracket line = do
-    let trimmed = String.trim line
-    startsWith "}" trimmed || startsWith ")" trimmed
+    Just found -> acc { origin = if endsWith origin found.file then Just found.line else Nothing }
+    Nothing -> acc { lines = Array.snoc acc.lines { text: line, origin: if line == "" then Nothing else acc.origin } }
 
   dropTrailingBlanks lines = case Array.unsnoc lines of
     Just { init, last } | last.text == "" -> dropTrailingBlanks init
@@ -200,9 +178,6 @@ directive text = do
         _ -> Just { file: String.joinWith ":" init, line: number }
       Nothing -> Nothing
     Nothing -> Nothing
-
-leadingTabs :: String -> Int
-leadingTabs line = CodeUnits.length line - CodeUnits.length (CodeUnits.dropWhile (_ == '\t') line)
 
 startsWith :: String -> String -> Boolean
 startsWith prefix text = isJust (String.stripPrefix (Pattern prefix) text)
