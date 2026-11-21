@@ -84,7 +84,7 @@ heading entry = H.div { className: "head" }
 -- | fresh editors and nothing lit.
 panes :: { entry :: Entry } -> JSX
 panes = component "Panes" \{ entry } -> React.do
-  let pairs = pairing entry.example.map
+  let pairs = pairing entry.example.map entry.example.spans
   highlight <- useHighlight pairs
   let pane side = codePane { side, example: entry.example, pairing: pairs, lit: highlight.lit, onHover: highlight.hover, onClick: highlight.click }
   pure $ H.div { className: "panes" } [ pane PureScript, pane Go ]

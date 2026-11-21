@@ -12,7 +12,7 @@ module SideBySide.Highlight
 
 import Prelude
 
-import CodeMirror.View (LineNumber)
+import CodeMirror.View (Column(..), LineNumber, Position)
 import Data.Array as Array
 import Data.Maybe (Maybe(..), isJust)
 import Data.Newtype (class Newtype)
@@ -29,8 +29,8 @@ type HighlightState = { pinned :: Maybe (Side /\ LineNumber), lit :: Maybe Lit }
 
 type Highlight =
   { lit :: Maybe Lit
-  , hover :: Side -> LineNumber -> Effect Unit
-  , click :: Side -> LineNumber -> Effect Unit
+  , hover :: Side -> Position -> Effect Unit
+  , click :: Side -> Position -> Effect Unit
   }
 
 newtype UseHighlight hooks = UseHighlight (UseState HighlightState hooks)
@@ -43,30 +43,30 @@ useHighlight pairs = coerceHook React.do
   state /\ setState <- useState (initialHighlight pairs)
   pure
     { lit: state.lit
-    , hover: \side line -> setState (hoverLine pairs side line)
-    , click: \side line -> setState (clickLine pairs side line)
+    , hover: \side position -> setState (hoverLine pairs side position)
+    , click: \side position -> setState (clickLine pairs side position)
     }
 
 -- | The first Go line with a partner starts out lit, without scrolling anything.
 initialHighlight :: Pairing -> HighlightState
 initialHighlight pairs = { pinned: Nothing, lit: firstLit }
   where
-  firstLit = do
-    line <- Array.head (mappedLines pairs Go)
-    found <- partners pairs Go line
-    pure { partners: found, scrollTo: Nothing }
+  firstLit = Array.findMap litAtStart (mappedLines pairs Go)
+
+  litAtStart line = partners pairs Go { line, column: Column 0 } <#> { partners: _, scrollTo: Nothing }
 
 -- | Leaves the state as it is when nothing changes, so React doesn't render again.
-hoverLine :: Pairing -> Side -> LineNumber -> HighlightState -> HighlightState
-hoverLine pairs side line state =
+hoverLine :: Pairing -> Side -> Position -> HighlightState -> HighlightState
+hoverLine pairs side position state =
   if isJust state.pinned || lit == state.lit then state else state { lit = lit }
   where
-  lit = litFrom pairs side line
+  lit = litFrom pairs side position
 
-clickLine :: Pairing -> Side -> LineNumber -> HighlightState -> HighlightState
-clickLine pairs side line state =
-  if state.pinned == Just (side /\ line) then state { pinned = Nothing }
-  else { pinned: Just (side /\ line), lit: litFrom pairs side line }
+-- | Clicking anywhere on the pinned line lets go.
+clickLine :: Pairing -> Side -> Position -> HighlightState -> HighlightState
+clickLine pairs side position state =
+  if state.pinned == Just (side /\ position.line) then state { pinned = Nothing }
+  else { pinned: Just (side /\ position.line), lit: litFrom pairs side position }
 
-litFrom :: Pairing -> Side -> LineNumber -> Maybe Lit
-litFrom pairs side line = partners pairs side line <#> \found -> { partners: found, scrollTo: Just (other side) }
+litFrom :: Pairing -> Side -> Position -> Maybe Lit
+litFrom pairs side position = partners pairs side position <#> \found -> { partners: found, scrollTo: Just (other side) }

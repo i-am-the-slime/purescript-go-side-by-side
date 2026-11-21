@@ -6,7 +6,7 @@ import Prelude
 import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, lineNumbers, syntaxHighlighting, tag, theme)
 import CodeMirror.LegacyModes as LegacyModes
 import CodeMirror.View as View
-import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineAtCoords, lineTop, mouseHandler, readOnly, scrollTop, setLineClasses, setScrollTop, tabSize, viewportHeight)
+import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineTop, mouseHandler, positionAtCoords, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Int (toNumber)
@@ -24,7 +24,7 @@ import SideBySide.Example (Example)
 import SideBySide.Header (headerFolds)
 import SideBySide.Highlight (Lit)
 import SideBySide.Hover (Tip, tipAt)
-import SideBySide.Pairing (Pairing, Side(..), lineClasses, mappedLines)
+import SideBySide.Pairing (Pairing, Side(..), lineClasses, mappedLines, spanMarks)
 import SideBySide.Scroll (scrollFor)
 import SideBySide.Tip (tipElement)
 import Web.DOM (Node)
@@ -40,8 +40,8 @@ type Props =
   , example :: Example
   , pairing :: Pairing
   , lit :: Maybe Lit
-  , onHover :: Side -> LineNumber -> Effect Unit
-  , onClick :: Side -> LineNumber -> Effect Unit
+  , onHover :: Side -> Position -> Effect Unit
+  , onClick :: Side -> Position -> Effect Unit
   }
 
 -- | The pane makes its editor when it mounts; the panes are keyed by example, so a new example
@@ -106,16 +106,17 @@ makeEditor props parent = do
     , syntaxHighlighting tokenColours
     , paneTheme
     , View.lineClasses
+    , View.markClasses
     , hoverTooltip (tooltipAt props)
-    , mouseHandler (MouseEventName "mousemove") (onLine self props.onHover)
-    , mouseHandler (MouseEventName "click") (onLine self props.onClick)
+    , mouseHandler (MouseEventName "mousemove") (atPosition self props.onHover)
+    , mouseHandler (MouseEventName "click") (atPosition self props.onClick)
     ]
 
-  onLine self handle event = do
+  atPosition self handle event = do
     view <- Ref.read self
     for_ view \editorView -> do
-      line <- lineAtCoords editorView { x: pixels (MouseEvent.clientX event), y: pixels (MouseEvent.clientY event) }
-      handle props.side line
+      position <- positionAtCoords editorView { x: pixels (MouseEvent.clientX event), y: pixels (MouseEvent.clientY event) }
+      handle props.side position
 
   pixels = Pixels <<< toNumber
 
@@ -131,16 +132,22 @@ tooltipAt props line column = for found \tip -> pure { from: tip.from, to: tip.t
     PureScript -> tipAt props.example line column
     Go -> Nothing
 
--- | Marks the lines that have partners, lights the lit ones, and scrolls them into view when asked.
+-- | Marks the lines that have partners, lights the lit lines and stretches, and scrolls them into
+-- | view when asked.
 showLit :: Props -> EditorView -> Effect Unit
 showLit props view = do
   setLineClasses view (lineClasses (mappedLines props.pairing props.side) litLines)
+  setMarkClasses view (spanMarks litSpans)
   when (map _.scrollTo props.lit == Just (Just props.side)) do
-    for_ (Array.head litLines) \target -> do
+    for_ (Array.head (Array.sort (litLines <> (_.line <$> litSpans)))) \target -> do
       viewport <- { lineTop: _, scrollTop: _, height: _ } <$> lineTop view target <*> scrollTop view <*> viewportHeight view
       for_ (scrollFor viewport) (setScrollTop view)
   where
   litLines = maybe [] (linesOn props.side <<< _.partners) props.lit
+
+  litSpans = case props.side of
+    PureScript -> []
+    Go -> maybe [] _.partners.spans props.lit
 
   linesOn PureScript = _.pureScript
   linesOn Go = _.go
@@ -168,6 +175,7 @@ paneTheme = theme $ Object.fromHomogeneous
   , ".cm-line": style { padding: "0 10px" }
   , ".cm-line.mapped": style { cursor: "pointer" }
   , ".cm-line.lit": style { backgroundColor: "var(--pair)" }
+  , ".cm-line span.lit": style { backgroundColor: "var(--pair)" }
   , ".cm-foldPlaceholder": style { backgroundColor: "var(--hover)", border: "1px solid var(--rule)", color: "var(--muted)", padding: "0 6px", cursor: "pointer" }
   , ".cm-tooltip": style { backgroundColor: "var(--panel)", color: "var(--ink)", border: "1px solid var(--rule)", boxShadow: "0 6px 20px rgba(0,0,0,.18)" }
   }

@@ -2,6 +2,7 @@
 module SideBySide.Example
   ( Example
   , GoFile
+  , GoSpan
   , Chapter
   , Entry
   , chapters
@@ -19,12 +20,17 @@ type Example =
   , purs :: String
   , go :: String
   , map :: Array (Maybe Int)
+  , spans :: Array GoSpan
   , files :: Array GoFile
   , hovers :: Array Hover
   , diagnostics :: Array Diagnostic
   }
 
 type GoFile = { file :: String, start :: Int }
+
+-- | Columns `from` up to `to` of a Go line that come from another PureScript line than the line
+-- | itself, such as a `let` Iris inlined. Lines count from 1, columns from 0 in UTF-16 code units.
+type GoSpan = { line :: Int, from :: Int, to :: Int, origin :: Int }
 
 type Chapter = { title :: String, entries :: Array Entry }
 

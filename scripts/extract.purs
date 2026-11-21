@@ -48,6 +48,7 @@ main = run do
     , purs: example.purs
     , go: example.go
     , map: example.map
+    , spans: example.spans
     , files: example.files
     , hovers: found.hovers
     , diagnostics: found.diagnostics
@@ -58,6 +59,7 @@ type Compiled =
   , purs :: String
   , go :: String
   , map :: Array (Maybe Int)
+  , spans :: Array { line :: Int, from :: Int, to :: Int, origin :: Int }
   , files :: Array { file :: String, start :: Int }
   }
 
@@ -123,9 +125,19 @@ compileExample project lineFlag name = do
 
   piece path = do
     text <- readTextFile path
-    pure
-      if String.contains (Pattern origin) text then Just { file: relative path, lines: pairLines origin text }
-      else Nothing
+    if String.contains (Pattern origin) text then do
+      let lines = pairLines origin text
+      formatted <- gofmt (String.joinWith "\n" (_.text <$> lines) <> "\n")
+      pure (Just { file: relative path, lines: spacedAs formatted lines })
+    else pure Nothing
+
+  -- Taking out the inline directives leaves blanks where gofmt doesn't put them.
+  gofmt source = do
+    let scratch = pathJoin target ".side-by-side.go"
+    write scratch source
+    formatted <- x "gofmt" [ scratch ]
+    x_ "rm" [ scratch ]
+    pure formatted
 
   relative path = fromMaybe path (String.stripPrefix (Pattern (target <> "/")) path)
 
@@ -139,28 +151,41 @@ compileExample project lineFlag name = do
       , purs: trimEnd source
       , go: String.joinWith "\n" (_.text <$> joined.lines)
       , map: _.origin <$> joined.lines
+      , spans: Array.concat (Array.mapWithIndex numbered joined.lines)
       , files: joined.files
       }
 
+  numbered index goLine = goLine.spans <#> \{ from, to, origin: spanOrigin } -> { line: index + 1, from, to, origin: spanOrigin }
+
   append acc p = do
-    let separator = if Array.null acc.lines then [] else [ { text: "", origin: Nothing } ]
+    let separator = if Array.null acc.lines then [] else [ { text: "", origin: Nothing, spans: [] } ]
     let before = acc.lines <> separator
     { lines: before <> p.lines, files: Array.snoc acc.files { file: p.file, start: Array.length before } }
 
   trimEnd text = maybe text trimEnd (String.stripSuffix (Pattern "\n") text)
 
-type GoLine = { text :: String, origin :: Maybe Int }
+type GoLine = { text :: String, origin :: Maybe Int, spans :: Array Span }
+
+-- | Columns `from` up to `to` of a Go line that come from the PureScript line `origin`, counted
+-- | from 0 in UTF-16 code units.
+type Span = { from :: Int, to :: Int, origin :: Int }
 
 -- | Each Go line without its `//line` directives, with the PureScript line it comes from: the line
 -- | the directive above it names, when that directive points into the example. Iris writes one
 -- | before every line with `--line-directives=every`; one that points at a `.go` file or another
--- | module means "no origin", and so does a blank line.
+-- | module means "no origin", and so does a blank line. Inside a line, `/*line …*/` directives
+-- | name where the code after them comes from, up to the next one: the stretches from other lines
+-- | of the example become the line's spans.
 pairLines :: String -> String -> Array GoLine
 pairLines origin text = dropTrailingBlanks (foldl step { origin: Nothing, lines: [] } (String.split (Pattern "\n") text)).lines
   where
   step acc line = case directive line of
-    Just found -> acc { origin = if endsWith origin found.file then Just found.line else Nothing }
-    Nothing -> acc { lines = Array.snoc acc.lines { text: line, origin: if line == "" then Nothing else acc.origin } }
+    Just found -> acc { origin = originIn origin found }
+    Nothing -> acc { lines = Array.snoc acc.lines (goLine acc.origin line) }
+
+  goLine lineOrigin line = do
+    let shown = withoutInlineDirectives origin lineOrigin line
+    { text: shown.text, origin: if line == "" then Nothing else lineOrigin, spans: shown.spans }
 
   dropTrailingBlanks lines = case Array.unsnoc lines of
     Just { init, last } | last.text == "" -> dropTrailingBlanks init
@@ -178,6 +203,101 @@ directive text = do
         _ -> Just { file: String.joinWith ":" init, line: number }
       Nothing -> Nothing
     Nothing -> Nothing
+
+-- | The lines with the blanks `formatted` has, their spans moved along: formatting changes only
+-- | the blanks between tokens. Lines that don't line up stay as they are.
+spacedAs :: String -> Array GoLine -> Array GoLine
+spacedAs formatted lines =
+  if Array.length formattedLines == Array.length lines then Array.zipWith respace formattedLines lines else lines
+  where
+  formattedLines = dropLastBlank (String.split (Pattern "\n") formatted)
+
+  dropLastBlank texts = case Array.unsnoc texts of
+    Just { init, last: "" } -> init
+    _ -> texts
+
+  respace text line = line { text = text, spans = line.spans <#> moveTo line.text text }
+
+  moveTo before after span =
+    span
+      { from = nthNonBlank (nonBlanksBefore span.from before) after
+      , to = nthNonBlank (nonBlanksBefore span.to before - 1) after + 1
+      }
+
+  nonBlanksBefore column text = Array.length (Array.filter (not <<< isBlank) (CodeUnits.toCharArray (CodeUnits.take column text)))
+
+  nthNonBlank n text = nonBlankIndex n 0 (CodeUnits.toCharArray text)
+
+  nonBlankIndex n at chars = case Array.index chars at of
+    Nothing -> at
+    Just c
+      | isBlank c -> nonBlankIndex n (at + 1) chars
+      | n == 0 -> at
+      | otherwise -> nonBlankIndex (n - 1) (at + 1) chars
+
+  isBlank c = c == ' ' || c == '\t'
+
+-- | The PureScript line a directive names, when it points into the example.
+originIn :: String -> { file :: String, line :: Int } -> Maybe Int
+originIn origin found = if endsWith origin found.file then Just found.line else Nothing
+
+-- | A Go line without its `/*line …*/` directives, and the stretches of it they say come from
+-- | another line of the example than the line's own. `gofmt` puts a blank on both sides of each
+-- | directive, which go with it unless the code needs one.
+withoutInlineDirectives :: String -> Maybe Int -> String -> { text :: String, spans :: Array Span }
+withoutInlineDirectives origin lineOrigin line = case Array.uncons (String.split (Pattern "/*line ") line) of
+  Nothing -> { text: line, spans: [] }
+  Just { head, tail } -> do
+    let stripped = foldl addPiece { text: head, starts: [] } tail
+    { text: stripped.text, spans: Array.catMaybes (Array.mapWithIndex (spanFrom stripped) stripped.starts) }
+  where
+  addPiece acc piece = case named piece of
+    Nothing -> acc { text = acc.text <> "/*line " <> piece }
+    Just { target, rest } -> do
+      let before = dropBlanksEnd acc.text
+      let after = dropBlanksStart rest
+      let joined = before <> separator before after
+      { text: joined <> after, starts: Array.snoc acc.starts { at: CodeUnits.length joined, origin: originIn origin target } }
+
+  named piece = do
+    end <- CodeUnits.indexOf (Pattern "*/") piece
+    target <- directive ("//line " <> CodeUnits.take end piece)
+    pure { target, rest: CodeUnits.drop (end + 2) piece }
+
+  spanFrom { text, starts } index start = do
+    found <- start.origin
+    let end = maybe (CodeUnits.length text) _.at (Array.index starts (index + 1))
+    if Just found == lineOrigin then Nothing else trimmed text { from: start.at, to: end, origin: found }
+
+  trimmed text span = do
+    let from = forwardOver ", " text span.from span.to
+    let to = backwardOver " ,." text from span.to
+    if from < to then Just span { from = from, to = to } else Nothing
+
+  forwardOver padding text from to =
+    if from < to && isOneOf padding (CodeUnits.charAt from text) then forwardOver padding text (from + 1) to else from
+
+  backwardOver padding text from to =
+    if from < to && isOneOf padding (CodeUnits.charAt (to - 1) text) then backwardOver padding text from (to - 1) else to
+
+  separator before after
+    | after == "" || String.trim before == "" = ""
+    | isOneOf ")]}," (CodeUnits.charAt 0 after) = ""
+    | isOneOf "([{." (lastChar before) = ""
+    | isOneOf operators (lastChar before) = if isOneOf " " (lastChar (dropOperatorsEnd before)) then " " else ""
+    | otherwise = " "
+
+  operators = "+-*/%&|^<>=!:"
+
+  dropOperatorsEnd text = if isOneOf operators (lastChar text) then dropOperatorsEnd (CodeUnits.dropRight 1 text) else text
+
+  dropBlanksEnd text = if lastChar text == Just ' ' then dropBlanksEnd (CodeUnits.dropRight 1 text) else text
+
+  dropBlanksStart text = if CodeUnits.charAt 0 text == Just ' ' then dropBlanksStart (CodeUnits.drop 1 text) else text
+
+  lastChar text = CodeUnits.charAt (CodeUnits.length text - 1) text
+
+  isOneOf chars = maybe false \c -> String.contains (Pattern (CodeUnits.singleton c)) chars
 
 startsWith :: String -> String -> Boolean
 startsWith prefix text = isJust (String.stripPrefix (Pattern prefix) text)
