@@ -6,12 +6,16 @@ import Prelude
 import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, syntaxHighlighting, tag, theme)
 import CodeMirror.LegacyModes as LegacyModes
 import CodeMirror.View as View
-import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineNumbersWith, lineTop, mouseHandler, onLineNumber, positionAtCoords, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
+import CodeMirror.View (Column(..), LineNumber(..), MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, characterAtCoords, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineAtCoords, lineNumbersWith, lineTop, mouseHandler, onLineNumber, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Int (toNumber)
 import Data.Maybe (Maybe(..), maybe)
+import Data.Newtype (un)
 import Data.Nullable (Nullable, null)
+import Data.String (Pattern(..))
+import Data.String as String
+import Data.String.CodeUnits as CodeUnits
 import Data.Nullable as Nullable
 import Data.Traversable (for)
 import Effect (Effect)
@@ -112,14 +116,25 @@ makeEditor props parent = do
     , View.lineClasses
     , View.markClasses
     , hoverTooltip (tooltipAt props)
-    , mouseHandler (MouseEventName "mousemove") (atPosition self props.onHoverCode)
+    , mouseHandler (MouseEventName "mousemove") (underMouse self { onCode: props.onHoverCode, onBlank: props.onHoverLine })
+    , mouseHandler (MouseEventName "mousedown") (underMouse self { onCode: \_ _ -> pure unit, onBlank: props.onClickLine })
     ]
 
-  atPosition self handle event = do
+  underMouse self handlers event = do
     view <- Ref.read self
     for_ view \editorView -> do
-      position <- positionAtCoords editorView { x: pixels (MouseEvent.clientX event), y: pixels (MouseEvent.clientY event) }
-      handle props.side position
+      character <- characterAtCoords editorView (coordinates event)
+      case character of
+        Just position | not (blankAt position) -> handlers.onCode props.side position
+        _ -> lineAtCoords editorView (coordinates event) >>= handlers.onBlank props.side
+
+  coordinates event = { x: pixels (MouseEvent.clientX event), y: pixels (MouseEvent.clientY event) }
+
+  blankAt { line, column } = maybe true isBlank (Array.index lines (un LineNumber line - 1) >>= CodeUnits.charAt (un Column column))
+
+  lines = String.split (Pattern "\n") text
+
+  isBlank character = character == ' ' || character == '\t'
 
   pixels = Pixels <<< toNumber
 
