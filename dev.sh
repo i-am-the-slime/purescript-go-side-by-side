@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 scratchpad=/private/tmp/claude-501/-Users-mark-Developer/6b879e15-cbd5-43a2-bd86-225dca16f6f0/scratchpad
 examples=$(cd "${1:-$scratchpad/docs-examples}" && pwd -P)
 export IRIS=${IRIS:-iris}
-lines_iris=$HOME/Developer/iris-ws-mapping/target/release/iris
+lines_iris=$HOME/Developer/purescript-iris/target/release/iris
 if [ -z "${EXAMPLES_IRIS:-}" ] && [ -x "$lines_iris" ]; then export EXAMPLES_IRIS=$lines_iris; fi
 export IRIS_GO=${IRIS_GO:-$HOME/Developer/iris-go}
 
