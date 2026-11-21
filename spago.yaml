@@ -1,0 +1,35 @@
+package:
+  name: go-side-by-side
+  dependencies:
+    - arrays
+    - codemirror
+    - effect
+    - exceptions
+    - foldable-traversable
+    - foreign
+    - foreign-object
+    - functions
+    - integers
+    - maybe
+    - newtype
+    - nullable
+    - ordered-collections
+    - prelude
+    - refs
+    - strings
+    - web-dom
+    - web-events
+    - web-html
+    - web-uievents
+    - yoga-json
+  test:
+    main: Test.Main
+    dependencies:
+      - spec
+      - spec-node
+workspace:
+  packageSet:
+    registry: 77.9.0
+  extraPackages:
+    codemirror:
+      path: ../purescript-codemirror6

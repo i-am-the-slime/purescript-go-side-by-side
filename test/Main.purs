@@ -1,0 +1,106 @@
+module Test.Main where
+
+import Prelude
+
+import Data.Maybe (Maybe(..), isNothing)
+import Data.Tuple.Nested ((/\))
+import Data.Newtype (un)
+import Effect (Effect)
+import SideBySide.Example (Example, table)
+import SideBySide.Header (headerFolds)
+import SideBySide.Hover (Column(..), tipAt)
+import SideBySide.Pairing (LineNumber(..), Side(..), lineClasses, mappedLines, pairing, partners)
+import SideBySide.Scroll (Pixels(..), scrollFor)
+import Test.Spec (Spec, describe, it)
+import Test.Spec.Assertions (shouldEqual, shouldSatisfy)
+import Test.Spec.Reporter.Console (consoleReporter)
+import Test.Spec.Runner.Node (runSpecAndExitProcess)
+import Web.HTML.Common (ClassName(..))
+
+main :: Effect Unit
+main = runSpecAndExitProcess [ consoleReporter ] do
+  pairingSpec
+  scrollSpec
+  headerSpec
+  hoverSpec
+  tableSpec
+
+pairingSpec :: Spec Unit
+pairingSpec = describe "Pairing" do
+  -- Go lines 2 and 3 come from PureScript line 10, Go line 5 from line 12.
+  let pairs = pairing [ Nothing, Just 10, Just 10, Nothing, Just 12 ]
+
+  it "lights a Go line, its PureScript line and every other Go line from it" do
+    partners pairs Go (LineNumber 2) `shouldEqual` Just { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ] }
+
+  it "lights a PureScript line with all of its Go lines" do
+    partners pairs PureScript (LineNumber 12) `shouldEqual` Just { pureScript: [ LineNumber 12 ], go: [ LineNumber 5 ] }
+
+  it "lights nothing for lines without a partner" do
+    partners pairs Go (LineNumber 1) `shouldSatisfy` isNothing
+    partners pairs PureScript (LineNumber 11) `shouldSatisfy` isNothing
+
+  it "lists the lines that have a partner on each side" do
+    mappedLines pairs Go `shouldEqual` [ LineNumber 2, LineNumber 3, LineNumber 5 ]
+    mappedLines pairs PureScript `shouldEqual` [ LineNumber 10, LineNumber 12 ]
+
+  it "marks lit lines as lit as well as mapped" do
+    (lineClasses [ LineNumber 2, LineNumber 3, LineNumber 5 ] [ LineNumber 5 ] <#> \{ line, className } -> line /\ un ClassName className)
+      `shouldEqual` [ LineNumber 2 /\ "mapped", LineNumber 3 /\ "mapped", LineNumber 5 /\ "mapped lit" ]
+
+scrollSpec :: Spec Unit
+scrollSpec = describe "Scrolling the other pane" do
+  it "stays put when the line is visible" do
+    scrollFor { lineTop: Pixels 120.0, scrollTop: Pixels 100.0, height: Pixels 300.0 } `shouldEqual` Nothing
+
+  it "brings a line below the fold a third of the way down" do
+    scrollFor { lineTop: Pixels 900.0, scrollTop: Pixels 0.0, height: Pixels 300.0 } `shouldEqual` Just (Pixels 800.0)
+
+  it "brings a line above the top into view, but never past the top" do
+    scrollFor { lineTop: Pixels 50.0, scrollTop: Pixels 400.0, height: Pixels 300.0 } `shouldEqual` Just (Pixels 0.0)
+
+headerSpec :: Spec Unit
+headerSpec = describe "Folding headers" do
+  it "folds a PureScript module header with its imports" do
+    headerFolds "module Ex.A where\n\nimport Prelude\nimport Data.Array (length)\n\nmain = pure unit"
+      `shouldEqual` [ { from: LineNumber 1, to: LineNumber 4 } ]
+
+  it "folds a multi-line export list and multi-line imports" do
+    headerFolds "module Ex.A\n  ( main\n  ) where\n\nimport Data.Maybe\n  ( Maybe(..)\n  )\n\nmain = pure unit"
+      `shouldEqual` [ { from: LineNumber 1, to: LineNumber 7 } ]
+
+  it "folds the package clause and import block of every Go file" do
+    headerFolds "package main\n\nimport (\n\t\"fmt\"\n)\n\nfunc main() {\n}\n\npackage other\n\nimport \"os\"\n\nvar x = os.Args"
+      `shouldEqual` [ { from: LineNumber 1, to: LineNumber 5 }, { from: LineNumber 10, to: LineNumber 12 } ]
+
+  it "leaves a header of one line alone" do
+    headerFolds "package main\n\nfunc main() {\n}" `shouldEqual` []
+
+hoverSpec :: Spec Unit
+hoverSpec = describe "Hover tips" do
+  let
+    info =
+      { hovers: [ { line: 3, from: 2, to: 8, text: "length :: forall a. Array a -> Int\n\nGet the number of elements." } ]
+      , diagnostics: [ { line: 3, from: 4, to: 6, severity: "warning", message: "Unused" } ]
+      }
+
+  it "splits the signature from the documentation" do
+    (tipAt info (LineNumber 3) (Column 5) <#> \tip -> tip.signature /\ tip.documentation)
+      `shouldEqual` Just ("length :: forall a. Array a -> Int" /\ "Get the number of elements.")
+
+  it "adds the diagnostics at the position" do
+    (_.diagnostics <$> tipAt info (LineNumber 3) (Column 5)) `shouldEqual` Just [ { severity: "warning", message: "Unused" } ]
+    (_.diagnostics <$> tipAt info (LineNumber 3) (Column 2)) `shouldEqual` Just []
+
+  it "has nothing to say about other places" do
+    tipAt info (LineNumber 3) (Column 9) `shouldSatisfy` isNothing
+    tipAt info (LineNumber 4) (Column 5) `shouldSatisfy` isNothing
+
+tableSpec :: Spec Unit
+tableSpec = describe "Chapters" do
+  it "keeps only the examples there are, in chapter order, and adds the rest at the end" do
+    (table [ example "Zebra", example "Records", example "Prims" ] <#> \chapter -> chapter.title /\ (_.label <$> chapter.entries))
+      `shouldEqual` [ "The basics" /\ [ "Int, Number, String, Boolean, Char", "Records are structs" ], "More" /\ [ "Zebra" ] ]
+  where
+  example :: String -> Example
+  example name = { name, purs: "", go: "", map: [], files: [], hovers: [], diagnostics: [] }

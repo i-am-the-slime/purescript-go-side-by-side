@@ -1,0 +1,114 @@
+[
+  [
+    "Chapters keeps only the examples there are, in chapter order, and adds the rest at the end",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Folding headers folds a PureScript module header with its imports",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Folding headers folds a multi-line export list and multi-line imports",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Folding headers folds the package clause and import block of every Go file",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Folding headers leaves a header of one line alone",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Hover tips adds the diagnostics at the position",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Hover tips has nothing to say about other places",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Hover tips splits the signature from the documentation",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Pairing lights a Go line, its PureScript line and every other Go line from it",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Pairing lights a PureScript line with all of its Go lines",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Pairing lights nothing for lines without a partner",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Pairing lists the lines that have a partner on each side",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Pairing marks lit lines as lit as well as mapped",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Scrolling the other pane brings a line above the top into view, but never past the top",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Scrolling the other pane brings a line below the fold a third of the way down",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ],
+  [
+    "Scrolling the other pane stays put when the line is visible",
+    {
+      "timestamp": "1795281547870.0",
+      "success": true
+    }
+  ]
+]
