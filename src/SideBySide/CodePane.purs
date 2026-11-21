@@ -6,7 +6,7 @@ import Prelude
 import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, syntaxHighlighting, tag, theme)
 import CodeMirror.LegacyModes as LegacyModes
 import CodeMirror.View as View
-import CodeMirror.View (Column(..), LineNumber(..), MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, characterAtCoords, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineAtCoords, lineNumbersWith, lineTop, mouseHandler, onLineNumber, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
+import CodeMirror.View (Column(..), LineNumber(..), MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, characterAtCoords, codeFolding, foldGutterWith, foldLines, foldable, noCursor, hoverTooltip, lineAtCoords, lineNumbersWith, lineTop, mouseHandler, onGutter, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Int (toNumber)
@@ -104,11 +104,11 @@ makeEditor props parent = do
     , noCursor
     , tabSize (TabSize 4)
     , lineNumbersWith
-        [ onLineNumber (MouseEventName "mouseover") (props.onHoverLine props.side)
-        , onLineNumber (MouseEventName "mousedown") (props.onClickLine props.side)
+        [ onGutter (MouseEventName "mouseover") (props.onHoverLine props.side)
+        , onGutter (MouseEventName "mousedown") (props.onClickLine props.side)
         ]
     , codeFolding { placeholder: (_ <> "  … imports"), title: PlaceholderTitle "Show the imports" }
-    , foldGutter
+    , foldGutterWith [ onGutter (MouseEventName "mouseover") (props.onHoverLine props.side) ]
     , foldable endOfHeader
     , languageOf props.side
     , syntaxHighlighting tokenColours
