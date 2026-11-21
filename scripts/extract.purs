@@ -125,7 +125,7 @@ compileExample project lineFlag name = do
 
   piece path = do
     text <- readTextFile path
-    if String.contains (Pattern origin) text then do
+    if String.contains (Pattern origin) text || besideMain path then do
       let lines = pairLines origin text
       formatted <- gofmt (String.joinWith "\n" (_.text <$> lines) <> "\n")
       pure (Just { file: relative path, lines: spacedAs formatted lines })
@@ -140,6 +140,8 @@ compileExample project lineFlag name = do
     pure formatted
 
   relative path = fromMaybe path (String.stripPrefix (Pattern (target <> "/")) path)
+
+  besideMain path = not (String.contains (Pattern "/") (relative path))
 
   mainFirst p = (p.file /= "main.go") /\ p.file
 
