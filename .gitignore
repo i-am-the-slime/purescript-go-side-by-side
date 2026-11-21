@@ -3,3 +3,4 @@ output/
 .spago/
 dist/
 .spec-results
+index.html

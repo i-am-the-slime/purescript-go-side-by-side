@@ -16,5 +16,6 @@ export IRIS_GO=${IRIS_GO:-$HOME/Developer/iris-go}
 mkdir -p dist
 [ -s dist/data.json ] || gogogo scripts/extract.purs "$examples" dist/data.json
 bun install --silent
+sed -e "s|<script id=\"data\" type=\"application/json\"><!-- data --></script>|<script id=\"data\" type=\"application/json\"></script>|" -e "s|<script><!-- script --></script>|<script type=\"module\" src=\"/page/dev.js\"></script>|" page/template.html | { echo "<!doctype html>"; cat; } > index.html
 iris build --quiet
 exec bunx vite --open

@@ -164,9 +164,9 @@ paneTheme = theme $ Object.fromHomogeneous
   , ".cm-foldGutter .cm-gutterElement": style { color: "var(--muted)", cursor: "pointer", padding: "0 4px" }
   , ".cm-line": style { padding: "0 10px" }
   , ".cm-line.mapped": style { cursor: "pointer" }
-  , ".cm-line.lit": style { backgroundColor: "var(--pair)", boxShadow: "inset 3px 0 0 var(--pair-edge)" }
-  , ".cm-foldPlaceholder": style { backgroundColor: "var(--hover)", border: "1px solid var(--rule)", color: "var(--muted)", padding: "0 6px", borderRadius: "4px", cursor: "pointer" }
-  , ".cm-tooltip": style { backgroundColor: "var(--panel)", color: "var(--ink)", border: "1px solid var(--rule)", borderRadius: "6px", boxShadow: "0 6px 20px rgba(0,0,0,.18)" }
+  , ".cm-line.lit": style { backgroundColor: "var(--pair)" }
+  , ".cm-foldPlaceholder": style { backgroundColor: "var(--hover)", border: "1px solid var(--rule)", color: "var(--muted)", padding: "0 6px", cursor: "pointer" }
+  , ".cm-tooltip": style { backgroundColor: "var(--panel)", color: "var(--ink)", border: "1px solid var(--rule)", boxShadow: "0 6px 20px rgba(0,0,0,.18)" }
   }
   where
   style :: forall r. Homogeneous r String => Record r -> Object.Object String
