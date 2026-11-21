@@ -13,7 +13,7 @@ page=${2:-$scratchpad/sidebyside/purescript-and-go.html}
 
 export IRIS=${IRIS:-iris}
 # The examples want an Iris that can put a //line directive before every Go statement.
-lines_iris=$HOME/Developer/iris-ws-spans/target/release/iris
+lines_iris=$HOME/Developer/purescript-iris/target/release/iris
 if [ -z "${EXAMPLES_IRIS:-}" ] && [ -x "$lines_iris" ]; then export EXAMPLES_IRIS=$lines_iris; fi
 export IRIS_GO=${IRIS_GO:-$HOME/Developer/iris-go}
 
