@@ -3,10 +3,10 @@ module SideBySide.CodePane (codePane) where
 
 import Prelude
 
-import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, lineNumbers, syntaxHighlighting, tag, theme)
+import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, syntaxHighlighting, tag, theme)
 import CodeMirror.LegacyModes as LegacyModes
 import CodeMirror.View as View
-import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineTop, mouseHandler, positionAtCoords, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
+import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), Position, TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineNumbersWith, lineTop, mouseHandler, onLineNumber, positionAtCoords, readOnly, scrollTop, setLineClasses, setMarkClasses, setScrollTop, tabSize, viewportHeight)
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Int (toNumber)
@@ -40,8 +40,9 @@ type Props =
   , example :: Example
   , pairing :: Pairing
   , lit :: Maybe Lit
-  , onHover :: Side -> Position -> Effect Unit
-  , onClick :: Side -> Position -> Effect Unit
+  , onHoverLine :: Side -> LineNumber -> Effect Unit
+  , onClickLine :: Side -> LineNumber -> Effect Unit
+  , onHoverCode :: Side -> Position -> Effect Unit
   }
 
 -- | The pane makes its editor when it mounts; the panes are keyed by example, so a new example
@@ -98,7 +99,10 @@ makeEditor props parent = do
     [ readOnly
     , noCursor
     , tabSize (TabSize 4)
-    , lineNumbers
+    , lineNumbersWith
+        [ onLineNumber (MouseEventName "mouseover") (props.onHoverLine props.side)
+        , onLineNumber (MouseEventName "mousedown") (props.onClickLine props.side)
+        ]
     , codeFolding { placeholder: (_ <> "  … imports"), title: PlaceholderTitle "Show the imports" }
     , foldGutter
     , foldable endOfHeader
@@ -108,8 +112,7 @@ makeEditor props parent = do
     , View.lineClasses
     , View.markClasses
     , hoverTooltip (tooltipAt props)
-    , mouseHandler (MouseEventName "mousemove") (atPosition self props.onHover)
-    , mouseHandler (MouseEventName "click") (atPosition self props.onClick)
+    , mouseHandler (MouseEventName "mousemove") (atPosition self props.onHoverCode)
     ]
 
   atPosition self handle event = do
@@ -170,10 +173,10 @@ paneTheme = theme $ Object.fromHomogeneous
   , ".cm-scroller": style { fontFamily: "var(--font-code)", lineHeight: "1.55" }
   , ".cm-content": style { padding: "6px 0", cursor: "default" }
   , ".cm-gutters": style { backgroundColor: "var(--panel)", color: "var(--tok-com)", borderRight: "1px solid var(--rule)" }
-  , ".cm-lineNumbers .cm-gutterElement": style { padding: "0 8px 0 6px", minWidth: "22px", fontVariantNumeric: "tabular-nums" }
+  , ".cm-lineNumbers .cm-gutterElement": style { padding: "0 8px 0 6px", minWidth: "22px", fontVariantNumeric: "tabular-nums", cursor: "pointer" }
+  , ".cm-lineNumbers .cm-gutterElement:hover": style { color: "var(--ink)" }
   , ".cm-foldGutter .cm-gutterElement": style { color: "var(--muted)", cursor: "pointer", padding: "0 4px" }
   , ".cm-line": style { padding: "0 10px" }
-  , ".cm-line.mapped": style { cursor: "pointer" }
   , ".cm-line.lit": style { backgroundColor: "var(--pair)" }
   , ".cm-line span.lit": style { backgroundColor: "var(--pair)" }
   , ".cm-foldPlaceholder": style { backgroundColor: "var(--hover)", border: "1px solid var(--rule)", color: "var(--muted)", padding: "0 6px", cursor: "pointer" }

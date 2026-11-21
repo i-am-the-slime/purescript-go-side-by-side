@@ -8,10 +8,10 @@ import Data.Newtype (un)
 import Effect (Effect)
 import SideBySide.Example (Example, table)
 import SideBySide.Header (headerFolds)
-import CodeMirror.View (Column(..), LineClass(..), LineNumber(..), MarkClass(..), Pixels(..), Position)
-import SideBySide.Highlight (clickLine, hoverLine, initialHighlight)
+import CodeMirror.View (Column(..), LineClass(..), LineNumber(..), MarkClass(..), Pixels(..))
+import SideBySide.Highlight (clickLine, hoverCode, hoverLine, initialHighlight)
 import SideBySide.Hover (tipAt)
-import SideBySide.Pairing (Side(..), lineClasses, mappedLines, pairing, partners, spanMarks)
+import SideBySide.Pairing (Side(..), lineClasses, linePartners, mappedLines, pairing, spanMarks, spanPartners)
 import SideBySide.Scroll (scrollFor)
 import Test.Spec (Spec, describe, it)
 import Test.Spec.Assertions (shouldEqual, shouldSatisfy)
@@ -33,14 +33,14 @@ pairingSpec = describe "Pairing" do
   let pairs = pairing [ Nothing, Just 10, Just 10, Nothing, Just 12 ] []
 
   it "lights a Go line, its PureScript line and every other Go line from it" do
-    partners pairs Go (at 2) `shouldEqual` Just { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ], spans: [] }
+    linePartners pairs Go (LineNumber 2) `shouldEqual` Just { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ], spans: [] }
 
   it "lights a PureScript line with all of its Go lines" do
-    partners pairs PureScript (at 12) `shouldEqual` Just { pureScript: [ LineNumber 12 ], go: [ LineNumber 5 ], spans: [] }
+    linePartners pairs PureScript (LineNumber 12) `shouldEqual` Just { pureScript: [ LineNumber 12 ], go: [ LineNumber 5 ], spans: [] }
 
   it "lights nothing for lines without a partner" do
-    partners pairs Go (at 1) `shouldSatisfy` isNothing
-    partners pairs PureScript (at 11) `shouldSatisfy` isNothing
+    linePartners pairs Go (LineNumber 1) `shouldSatisfy` isNothing
+    linePartners pairs PureScript (LineNumber 11) `shouldSatisfy` isNothing
 
   it "lists the lines that have a partner on each side" do
     mappedLines pairs Go `shouldEqual` [ LineNumber 2, LineNumber 3, LineNumber 5 ]
@@ -51,13 +51,16 @@ pairingSpec = describe "Pairing" do
     let half = { line: LineNumber 3, from: Column 30, to: Column 50 }
 
     it "lights the inlined stretch of Go for its PureScript line" do
-      partners inlined PureScript (at 11) `shouldEqual` Just { pureScript: [ LineNumber 11 ], go: [], spans: [ half ] }
+      linePartners inlined PureScript (LineNumber 11) `shouldEqual` Just { pureScript: [ LineNumber 11 ], go: [], spans: [ half ] }
 
     it "lights the PureScript line of the stretch under the mouse" do
-      partners inlined Go { line: LineNumber 3, column: Column 35 } `shouldEqual` Just { pureScript: [ LineNumber 11 ], go: [], spans: [ half ] }
+      spanPartners inlined { line: LineNumber 3, column: Column 35 } `shouldEqual` Just { pureScript: [ LineNumber 11 ], go: [], spans: [ half ] }
 
-    it "lights the Go line's own PureScript line outside the stretch" do
-      partners inlined Go { line: LineNumber 3, column: Column 50 } `shouldEqual` Just { pureScript: [ LineNumber 12 ], go: [ LineNumber 3 ], spans: [] }
+    it "lights nothing in code outside the stretch" do
+      spanPartners inlined { line: LineNumber 3, column: Column 50 } `shouldSatisfy` isNothing
+
+    it "lights the Go line's own PureScript line from its line number" do
+      linePartners inlined Go (LineNumber 3) `shouldEqual` Just { pureScript: [ LineNumber 12 ], go: [ LineNumber 3 ], spans: [] }
 
     it "counts a PureScript line that only shows up inlined as mapped" do
       mappedLines inlined PureScript `shouldEqual` [ LineNumber 10, LineNumber 11, LineNumber 12 ]
@@ -136,16 +139,22 @@ highlightSpec = describe "Lighting lines" do
     start.lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ], spans: [] }, scrollTo: Nothing }
 
   it "follows the mouse and scrolls the other pane" do
-    (hoverLine pairs PureScript (at 12) start).lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 12 ], go: [ LineNumber 5 ], spans: [] }, scrollTo: Just Go }
+    (hoverLine pairs PureScript (LineNumber 12) start).lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 12 ], go: [ LineNumber 5 ], spans: [] }, scrollTo: Just Go }
 
-  it "lights nothing over a line without partners" do
-    (hoverLine pairs Go (at 4) start).lit `shouldEqual` Nothing
+  it "lights nothing over a line number without partners" do
+    (hoverLine pairs Go (LineNumber 4) start).lit `shouldEqual` Nothing
 
   it "keeps a clicked line lit while the mouse moves on, until it's clicked again" do
-    let pinned = clickLine pairs Go (at 5) start
-    (hoverLine pairs Go (at 2) pinned).lit `shouldEqual` pinned.lit
-    let released = clickLine pairs Go { line: LineNumber 5, column: Column 7 } pinned
-    (hoverLine pairs Go (at 2) released).lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ], spans: [] }, scrollTo: Just PureScript }
+    let pinned = clickLine pairs Go (LineNumber 5) start
+    (hoverLine pairs Go (LineNumber 2) pinned).lit `shouldEqual` pinned.lit
+    let released = clickLine pairs Go (LineNumber 5) pinned
+    (hoverLine pairs Go (LineNumber 2) released).lit `shouldEqual` Just { partners: { pureScript: [ LineNumber 10 ], go: [ LineNumber 2, LineNumber 3 ], spans: [] }, scrollTo: Just PureScript }
 
-at :: Int -> Position
-at line = { line: LineNumber line, column: Column 0 }
+  it "leaves the lit lines alone over code that wasn't inlined" do
+    (hoverCode pairs Go { line: LineNumber 5, column: Column 3 } start).lit `shouldEqual` start.lit
+    (hoverCode pairs PureScript { line: LineNumber 12, column: Column 3 } start).lit `shouldEqual` start.lit
+
+  it "lights an inlined stretch of Go under the mouse" do
+    let inlined = pairing [ Nothing, Just 10, Just 12 ] [ { line: 3, from: 30, to: 50, origin: 11 } ]
+    (hoverCode inlined Go { line: LineNumber 3, column: Column 35 } (initialHighlight inlined)).lit
+      `shouldEqual` Just { partners: { pureScript: [ LineNumber 11 ], go: [], spans: [ { line: LineNumber 3, from: Column 30, to: Column 50 } ] }, scrollTo: Just PureScript }

@@ -55,7 +55,7 @@ rail :: { chapters :: Array Chapter, shown :: Maybe String, choose :: String -> 
 rail = component "Rail" \{ chapters, shown, choose } -> React.do
   pure $ H.nav { "aria-label": "Examples" }
     [ H.h1 {} "PureScript and Go, line by line"
-    , H.p { className: "lede" } "What Iris writes for each example. Hover a line on either side to see where it comes from, or a name for its type."
+    , H.p { className: "lede" } "What Iris writes for each example. Hover a line number on either side to see where it comes from, or a name for its type."
     , H.select { id: "picker", value: fromMaybe "" shown, onChange: choose } (chapters <#> optionGroup)
     , H.div { className: "list" } (chapters >>= chapterButtons shown choose)
     ]
@@ -76,7 +76,7 @@ heading entry = H.div { className: "head" }
   [ H.h2 {} entry.label
   , H.div { className: "legend" }
       [ H.span {} "Lines that belong together"
-      , H.span { className: "hint" } "Click a line to keep it lit"
+      , H.span { className: "hint" } "Click a line number to keep it lit"
       ]
   ]
 
@@ -86,5 +86,5 @@ panes :: { entry :: Entry } -> JSX
 panes = component "Panes" \{ entry } -> React.do
   let pairs = pairing entry.example.map entry.example.spans
   highlight <- useHighlight pairs
-  let pane side = codePane { side, example: entry.example, pairing: pairs, lit: highlight.lit, onHover: highlight.hover, onClick: highlight.click }
+  let pane side = codePane { side, example: entry.example, pairing: pairs, lit: highlight.lit, onHoverLine: highlight.hoverLine, onClickLine: highlight.clickLine, onHoverCode: highlight.hoverCode }
   pure $ H.div { className: "panes" } [ pane PureScript, pane Go ]
