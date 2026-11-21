@@ -1,0 +1,70 @@
+<!doctype html>
+<title>PureScript and Go, Line by Line</title>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: a chapter rail on the left, two code panes side by side; hovering a line lights up its partner. */
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --ink: #1c2230; --muted: #5d6678; --rule: #dde1e8;
+  --ps: #7a4cc2; --go: #0a7ea4; --pair: #fff1b8; --pair-edge: #e0b400; --hover: #eef1f6;
+  --tok-kw: #7a4cc2; --tok-str: #2f7d32; --tok-num: #b4530f; --tok-com: #8a93a4; --tok-type: #0a6f91; --tok-def: #1c2230;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151c; --panel: #191d26; --ink: #e5e8ef; --muted: #9aa3b5; --rule: #2a303d;
+  --ps: #b794f0; --go: #4cc3e6; --pair: #3a3418; --pair-edge: #d4a72c; --hover: #20252f;
+  --tok-kw: #c4a5f5; --tok-str: #8fd18f; --tok-num: #f0a868; --tok-com: #6f788a; --tok-type: #6fd0ee; --tok-def: #e5e8ef;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151c; --panel: #191d26; --ink: #e5e8ef; --muted: #9aa3b5; --rule: #2a303d;
+  --ps: #b794f0; --go: #4cc3e6; --pair: #3a3418; --pair-edge: #d4a72c; --hover: #20252f;
+  --tok-kw: #c4a5f5; --tok-str: #8fd18f; --tok-num: #f0a868; --tok-com: #6f788a; --tok-type: #6fd0ee; --tok-def: #e5e8ef;
+  color-scheme: dark }
+html, body, #app { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; }
+.page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; height: 100%; box-sizing: border-box;
+  padding-block: 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav { overflow-y: auto; min-height: 0; }
+nav h1 { font-family: var(--font-head); font-size: 20px; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+nav p.lede { color: var(--muted); margin: 0 0 16px; line-height: 1.45; }
+nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 16px 0 6px; font-weight: 600; }
+nav button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); font: inherit;
+  padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+nav button:hover { background: var(--hover); }
+nav button[aria-current="true"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--ps); font-weight: 500; }
+nav button:focus-visible { outline: 2px solid var(--go); outline-offset: 1px; }
+select#picker { display: none; }
+main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-width: 0; min-height: 0; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.head h2 { font-family: var(--font-head); font-size: 22px; margin: 0; }
+.head .hint { color: var(--muted); }
+.panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; min-height: 0; }
+.pane { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
+.pane header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--rule); font-weight: 600; }
+.pane header .dot { width: 9px; height: 9px; border-radius: 50%; }
+.pane.ps .dot { background: var(--ps); } .pane.go .dot { background: var(--go); }
+.pane header .file { font-family: var(--font-code); font-weight: 400; color: var(--muted); font-size: 12px; }
+.pane .host { min-height: 0; overflow: hidden; position: relative; }
+.pane .host .cm-editor { position: absolute; inset: 0; }
+.legend { display: flex; gap: 14px; color: var(--muted); font-size: 12.5px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--pair); box-shadow: inset 3px 0 0 var(--pair-edge); }
+.legend span.hint::before { display: none; }
+@media (max-width: 860px) {
+  .page { grid-template-columns: minmax(0, 1fr); height: auto; }
+  nav { overflow: visible; } nav .list { display: none; } select#picker { display: block; width: 100%; padding: 8px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .pane .host { height: 52vh; }
+}
+@media (prefers-reduced-motion: no-preference) { .cm-line { transition: background-color .12s; } }
+.hover-info { max-width: 560px; max-height: 300px; overflow: auto; }
+.hover-info pre { margin: 0; padding: 6px 10px; font-family: var(--font-code); font-size: 12px; white-space: pre-wrap; }
+.hover-info .documentation { padding: 6px 10px; border-top: 1px solid var(--rule); font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; color: var(--muted); }
+.hover-info .diagnostic { border-top: 1px solid var(--rule); color: var(--tok-num); }
+</style>
+<div id="app"></div>
+<script id="data" type="application/json"></script>
+<script type="module" src="/page/dev.js"></script>
