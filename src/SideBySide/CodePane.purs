@@ -6,7 +6,7 @@ import Prelude
 import CodeMirror (EditorView, Extension, HighlightStyle, createState, createView, defineHighlightStyle, destroy, lineNumbers, syntaxHighlighting, tag, theme)
 import CodeMirror.LegacyModes as LegacyModes
 import CodeMirror.View as View
-import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, noCursor, hoverTooltip, lineAtCoords, lineTop, mouseHandler, readOnly, scrollTop, setLineClasses, setScrollTop, tabSize, viewportHeight)
+import CodeMirror.View (Column, LineNumber, MouseEventName(..), Pixels(..), PlaceholderTitle(..), TabSize(..), Tooltip, codeFolding, foldGutter, foldLines, foldable, noCursor, hoverTooltip, lineAtCoords, lineTop, mouseHandler, readOnly, scrollTop, setLineClasses, setScrollTop, tabSize, viewportHeight)
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Int (toNumber)
@@ -92,6 +92,8 @@ makeEditor props parent = do
     PureScript -> props.example.purs
     Go -> props.example.go
 
+  endOfHeader line = _.to <$> Array.find (\fold -> fold.from == line) (headerFolds text)
+
   extensions self =
     [ readOnly
     , noCursor
@@ -99,6 +101,7 @@ makeEditor props parent = do
     , lineNumbers
     , codeFolding { placeholder: (_ <> "  … imports"), title: PlaceholderTitle "Show the imports" }
     , foldGutter
+    , foldable endOfHeader
     , languageOf props.side
     , syntaxHighlighting tokenColours
     , paneTheme
