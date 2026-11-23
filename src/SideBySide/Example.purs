@@ -2,6 +2,7 @@
 module SideBySide.Example
   ( Example
   , GoFile
+  , HandFile
   , GoSpan
   , Chapter
   , Entry
@@ -22,11 +23,15 @@ type Example =
   , map :: Array (Maybe Int)
   , spans :: Array GoSpan
   , files :: Array GoFile
+  , hand :: Array HandFile
   , hovers :: Array Hover
   , diagnostics :: Array Diagnostic
   }
 
 type GoFile = { file :: String, start :: Int }
+
+-- | Go written by hand to do what the example does, to compare with what Iris writes.
+type HandFile = { file :: String, text :: String }
 
 -- | Columns `from` up to `to` of a Go line that come from another PureScript line than the line
 -- | itself, such as a `let` Iris inlined. Lines count from 1, columns from 0 in UTF-16 code units.
@@ -95,6 +100,16 @@ chapters =
         , e "Threads2" "Go.IO threads, again"
         , e "Json" "JSON with yoga-json"
         , e "Ffi" "Foreign code"
+        ]
+    }
+  , { title: "Benchmarks against hand-written Go"
+    , entries:
+        [ e "NQueens" "N-queens: lists"
+        , e "RBTree" "Red-black tree"
+        , e "RBTreeCk" "Red-black tree, shared"
+        , e "Deriv" "Symbolic derivatives"
+        , e "CFold" "Constant folding"
+        , e "Quicksort" "Quicksort in ST"
         ]
     }
   ]

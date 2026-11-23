@@ -4,3 +4,6 @@ output/
 dist/
 .spec-results
 index.html
+tools/
+benchmarks/out-map/
+benchmarks/bin/

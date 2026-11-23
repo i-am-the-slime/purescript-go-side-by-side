@@ -48,12 +48,52 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-wi
 .pane header .dot { width: 9px; height: 9px; border-radius: 50%; }
 .pane.ps .dot { background: var(--ps); } .pane.go .dot { background: var(--go); }
 .pane header .file { font-family: var(--font-code); font-weight: 400; color: var(--muted); font-size: 12px; }
+.pane header .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-block: -8px; align-self: stretch; }
+.pane header .tabs button { border: 0; background: none; padding: 8px; cursor: pointer; }
+.pane header .tabs button:hover { background: var(--hover); }
+.pane header .tabs button[aria-selected="true"] { color: var(--ink); background: var(--bg); font-weight: 500; }
+.pane header .tabs button:focus-visible { outline: 2px solid var(--go); outline-offset: -2px; }
 .pane .host { min-height: 0; overflow: hidden; position: relative; }
 .pane .host .cm-editor { position: absolute; inset: 0; }
 .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12.5px; flex-wrap: wrap; }
 .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; background: var(--pair); }
 .legend span.hint::before { display: none; }
+.intro { display: grid; gap: 10px; min-width: 0; }
+.bench { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center;
+  background: var(--panel); border: 1px solid var(--rule); padding: 10px 14px; }
+.bench .speed { display: flex; flex-direction: column; gap: 2px; min-width: 150px; }
+.bench .speed strong { font-family: var(--font-head); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.bench .speed span { color: var(--muted); font-size: 12px; }
+.verdict { font-weight: 600; color: var(--tok-str) !important; }
+.verdict.slower { color: var(--tok-num) !important; }
+.bench .bars { display: grid; gap: 3px; min-width: 0; }
+.bench .run { display: grid; grid-template-columns: 84px minmax(0, 1fr) 58px; gap: 8px; align-items: center; font-size: 12px; }
+.bench .run .name { color: var(--muted); white-space: nowrap; }
+.bench .run.iris .name, .bench .run.go .name { color: var(--ink); font-weight: 500; }
+.bench .track { height: 8px; }
+.bench .track i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--muted); opacity: .4; }
+.bench .run.iris .track i { background: var(--ps); opacity: 1; }
+.bench .run.go .track i { background: var(--go); opacity: 1; }
+.bench .value { text-align: right; font-family: var(--font-code); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.bench .size { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; white-space: nowrap; }
+.bench .size b { font-family: var(--font-code); font-weight: 500; }
+.bench .caption { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.bench .note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.bench .note .machine { display: block; font-size: 11px; opacity: .85; }
+.pane header .tabs .by-hand { align-self: center; color: var(--muted); font-size: 11px; padding: 0 2px 0 10px; margin-left: 4px; border-left: 1px solid var(--rule); }
+.pane header .tabs button.hand { font-style: italic; }
+.libraries { overflow-y: auto; min-height: 0; max-width: 760px; }
+.libraries .lede { color: var(--muted); line-height: 1.5; margin: 0 0 18px; }
+.libraries h3 { font-family: var(--font-head); font-size: 17px; margin: 0 0 2px; }
+.libraries .note { color: var(--muted); margin: 0 0 8px; font-size: 12.5px; }
+.libraries section { margin-bottom: 24px; }
+.libraries table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--rule); font-size: 13px; }
+.libraries th, .libraries td { text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+.libraries td { font-family: var(--font-code); font-size: 12px; }
+.libraries th:first-child { text-align: left; font-weight: 500; }
+.libraries thead th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 @media (max-width: 860px) {
+  .bench { grid-template-columns: minmax(0, 1fr); }
   .page { grid-template-columns: minmax(0, 1fr); height: auto; }
   nav { overflow: visible; } nav .list { display: none; } select#picker { display: block; width: 100%; padding: 8px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); }
   .panes { grid-template-columns: minmax(0, 1fr); }

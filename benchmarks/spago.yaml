@@ -1,0 +1,16 @@
+package:
+  name: perceus-bench
+  dependencies:
+    - prelude
+    - effect
+    - console
+    - arrays
+    - lists
+    - maybe
+    - foldable-traversable
+    - integers
+    - st
+    - tuples
+workspace:
+  packageSet:
+    registry: 71.0.0

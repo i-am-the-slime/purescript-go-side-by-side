@@ -12,13 +12,18 @@ examples=$(cd "${1:-$scratchpad/docs-examples}" && pwd -P)
 page=${2:-$scratchpad/sidebyside/purescript-and-go.html}
 
 export IRIS=${IRIS:-iris}
-# The examples want an Iris that can put a //line directive before every Go statement.
-lines_iris=$HOME/Developer/iris-ws-mapping2/target/release/iris
-if [ -z "${EXAMPLES_IRIS:-}" ] && [ -x "$lines_iris" ]; then export EXAMPLES_IRIS=$lines_iris; fi
+# The examples want an Iris that can put a //line directive before every Go statement. tools/iris
+# is a copy of a release build (`cargo build --release -p iris-cli --locked` in an Iris workspace),
+# kept out of version control; the benchmark numbers in src/SideBySide/Benchmarks.purs were taken
+# with it.
+if [ -z "${EXAMPLES_IRIS:-}" ] && [ -x tools/iris ]; then export EXAMPLES_IRIS=$PWD/tools/iris; fi
 export IRIS_GO=${IRIS_GO:-$HOME/Developer/iris-go}
+export GOTOOLCHAIN=${GOTOOLCHAIN:-go1.27.4} GOEXPERIMENT=${GOEXPERIMENT:-simd}
 
 mkdir -p dist
-gogogo scripts/extract.purs "$examples" dist/data.json
+gogogo scripts/extract.purs "$examples" dist/docs.json
+gogogo scripts/extract.purs "$PWD/benchmarks" dist/benchmarks.json
+bun scripts/combine.ts dist/data.json benchmarks/hand dist/docs.json dist/benchmarks.json
 bun install --silent
 iris build --quiet
 bun build page/entry.js --format=iife --minify --define process.env.NODE_ENV='"production"' --outfile dist/page.js

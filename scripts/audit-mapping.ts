@@ -94,6 +94,12 @@ const exceptions: Exception[] = [
     reason: "case of `compare x y`: the comparison is `compare`'s own, so it stays on the case",
   },
   {
+    example: "RBTree",
+    rule: "opener",
+    go: /^if kx (<|==) ky2? \{$/,
+    reason: "case of `compare kx ky`: the comparison is `compare`'s own, so it stays on the case",
+  },
+  {
     example: "Classes",
     rule: "unmapped-go",
     go: /^(type Card struct \{|Rank int32|Suit Suit)$/,

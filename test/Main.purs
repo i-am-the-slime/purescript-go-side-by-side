@@ -7,6 +7,8 @@ import Data.Tuple.Nested ((/\))
 import Data.Newtype (un)
 import Effect (Effect)
 import Data.Array as Array
+import SideBySide.BenchmarkView (seconds, thousands)
+import SideBySide.Benchmarks (codeLines, percentOfHandGo, timingFor)
 import SideBySide.Example (Example, table)
 import SideBySide.Files (fileHolding, goFiles, toGlobal, toLocal)
 import SideBySide.Header (headerFolds)
@@ -29,6 +31,33 @@ main = runSpecAndExitProcess [ consoleReporter ] do
   tableSpec
   highlightSpec
   filesSpec
+  benchmarksSpec
+
+benchmarksSpec :: Spec Unit
+benchmarksSpec = describe "Benchmarks" do
+  it "gives Iris's speed as a share of hand-written Go's" do
+    percentOfHandGo (timing 0.5 1.0) `shouldEqual` 200
+    percentOfHandGo (timing 1.0 0.72) `shouldEqual` 72
+
+  it "has numbers for every benchmark example and none for the others" do
+    (Array.length <<< Array.fromFoldable <<< timingFor <$> [ "NQueens", "RBTree", "RBTreeCk", "Deriv", "CFold", "Quicksort", "Prims" ])
+      `shouldEqual` [ 1, 1, 1, 1, 1, 1, 0 ]
+
+  it "counts PureScript lines with code, leaving out the header, imports and comments" do
+    codeLines "-- | Doc\nmodule Ex.A (main) where\n\nimport Prelude\nimport Effect (Effect)\n\nmain :: Effect Unit\nmain = pure unit\n"
+      `shouldEqual` 2
+
+  it "counts Go lines with code, leaving out the package, the import block and comments" do
+    codeLines "package main\n\nimport (\n\t\"fmt\"\n\n\t\"perceus/common\"\n)\n\n// Says hi.\nfunc main() {\n\tfmt.Println(\" & \")\n}\n"
+      `shouldEqual` 3
+
+  it "writes short times in milliseconds and long ones in seconds" do
+    (seconds <$> [ 0.072, 0.591, 2.25, 3.758 ]) `shouldEqual` [ "72 ms", "591 ms", "2.25 s", "3.76 s" ]
+
+  it "puts commas between the thousands" do
+    (thousands <$> [ 143.0, 10835.0, 132000.0, 1000000.0 ]) `shouldEqual` [ "143", "10,835", "132,000", "1,000,000" ]
+  where
+  timing iris handGo = { example: "X", input: "", iris, handGo, others: [], note: Nothing }
 
 pairingSpec :: Spec Unit
 pairingSpec = describe "Pairing" do
@@ -131,7 +160,7 @@ tableSpec = describe "Chapters" do
       `shouldEqual` [ "The basics" /\ [ "Int, Number, String, Boolean, Char", "Records are structs" ], "More" /\ [ "Zebra" ] ]
   where
   example :: String -> Example
-  example name = { name, purs: "", go: "", map: [], spans: [], files: [], hovers: [], diagnostics: [] }
+  example name = { name, purs: "", go: "", map: [], spans: [], files: [], hand: [], hovers: [], diagnostics: [] }
 
 filesSpec :: Spec Unit
 filesSpec = describe "Go files" do
@@ -160,6 +189,7 @@ filesSpec = describe "Go files" do
     , map: []
     , spans: []
     , files: [ { file: "main.go", start: 0 }, { file: "main_scalar.go", start: 4 } ]
+    , hand: []
     , hovers: []
     , diagnostics: []
     }
