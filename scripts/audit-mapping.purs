@@ -100,12 +100,12 @@ exceptions =
     }
   , { example: "Apply"
     , rule: "opener"
-    , go: pattern """^if prim\.IntMod\(i, 3\) == 0 \{$"""
+    , go: pattern """^if prim\.IntModPositive\(i, 3\) == 0 \{$"""
     , reason: "the append of a fused pipeline stays on the pipeline's first line; the mapped value carries a span to its `map` stage"
     }
   , { example: "NQueens"
     , rule: "opener"
-    , go: pattern """^if accumulator \{$"""
+    , go: pattern """^if every \{$"""
     , reason: "the filter's test is the inlined `safeFrom`; the append of the fused concatMap, filter and map stays on the concatMap's line"
     }
   , { example: "Fusion"
