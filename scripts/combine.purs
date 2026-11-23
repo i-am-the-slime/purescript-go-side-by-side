@@ -1,0 +1,65 @@
+#!/usr/bin/env gogogo
+-- | Puts the examples of several extractions into one data.json, each with the Go written by hand
+-- | for it, if any: the .go files in <hand dir>/<example>/, main.go first.
+-- |
+-- |   gogogo scripts/combine.purs <data.json> <hand dir> <extracted.json>...
+module Combine where
+
+import Script.Prelude
+
+import Data.Array as Array
+import Data.Maybe (fromMaybe)
+import Data.String (Pattern(..))
+import Data.String as String
+import Data.Traversable (for)
+import Data.Tuple.Nested ((/\))
+import Foreign (Foreign)
+import Foreign.Object (Object)
+import Foreign.Object as Object
+import Script.Files (readJSONFile)
+import Script.Text (trimEnd)
+import Yoga.JSON (read_, writeImpl)
+
+main :: Effect Unit
+main = run do
+  given <- args # liftEffect
+  case Array.uncons given of
+    Just { head: output, tail } | Just { head: handDirectory, tail: extracted } <- Array.uncons tail, not (Array.null extracted) -> do
+      examples <- Array.concat <$> for extracted (readJSONFile @(Array Example))
+      combined <- for examples (withHandWrittenGo handDirectory)
+      write output (writeJSON combined)
+      log (show (Array.length combined) <> " examples, " <> show (Array.length (Array.filter hasHandWrittenGo combined)) <> " with hand-written Go")
+    _ -> do
+      logError "usage: combine.purs <data.json> <hand dir> <extracted.json>..."
+      exit 2 # liftEffect
+
+-- | An example as extract.purs wrote it, every field kept as it is.
+type Example = Object Foreign
+
+type HandWritten = { file :: String, text :: String }
+
+withHandWrittenGo :: forall r. FilePath -> Example -> Om r () Example
+withHandWrittenGo handDirectory example = do
+  hand <- handWritten (handDirectory / nameOf example)
+  pure (Object.insert "hand" (writeImpl hand) example)
+  where
+  nameOf = fromMaybe "" <<< (read_ @String <=< Object.lookup "name")
+
+hasHandWrittenGo :: Example -> Boolean
+hasHandWrittenGo example = case read_ =<< Object.lookup "hand" example of
+  Just (files :: Array HandWritten) -> not (Array.null files)
+  Nothing -> false
+
+-- | The .go files of an example's hand-written directory, main.go first, without trailing blanks.
+handWritten :: forall r. FilePath -> Om r () (Array HandWritten)
+handWritten directory = do
+  there <- isDir directory
+  if not there then pure []
+  else do
+    names <- listDir directory
+    for (Array.sortWith mainFirst (Array.filter isGo names)) \file -> do
+      text <- readTextFile (directory / file)
+      pure { file, text: trimEnd text }
+  where
+  isGo name = String.stripSuffix (Pattern ".go") name /= Nothing
+  mainFirst name = (name /= "main.go") /\ name
