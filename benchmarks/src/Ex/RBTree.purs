@@ -1,94 +1,106 @@
 -- | The red-black tree of Koka's rbtree benchmark (and Roc's r_b_tree_ck).
-module Ex.RBTree (main, Color(..), Tree(..), Key(..), insert, foldTree, countTrue, insertNumbered) where
+module Ex.RBTree (main, Color(..), Tree(..), Key, countTrue, insertNumber) where
 
 import Prelude
 
 import Bench.Input (inputSize)
-import Data.Newtype (class Newtype)
 import Effect (Effect)
 import Effect.Console (logShow)
 
 main :: Effect Unit
 main = do
-  n <- inputSize 4200000
-  logShow (countTrue (makeTree n))
+  count <- inputSize 4200000
+  logShow (countTrue (treeOfNumbersUpTo count))
 
--- | The keys from `n` down to 1, every tenth one true.
-makeTree :: Int -> Tree Key Boolean
-makeTree = go Leaf
+treeOfNumbersUpTo :: Int -> Tree Key Boolean
+treeOfNumbersUpTo count = insertNumbersDownFrom count Leaf
   where
-  go tree n
-    | n <= 0 = tree
-    | otherwise = go (insertNumbered n tree) (n - 1)
+  insertNumbersDownFrom number tree
+    | number <= 0 = tree
+    | otherwise = insertNumbersDownFrom (number - 1) (insertNumber number tree)
 
--- | Puts in the key `n`, true when it is a multiple of ten.
-insertNumbered :: Int -> Tree Key Boolean -> Tree Key Boolean
-insertNumbered n = insert (Key n) (n `mod` 10 == 0)
+-- | The number as a key, marked true when it is a multiple of ten.
+insertNumber :: Int -> Tree Key Boolean -> Tree Key Boolean
+insertNumber number = insert (Key number) (isMultipleOfTen number)
+
+isMultipleOfTen :: Int -> Boolean
+isMultipleOfTen number = number `mod` 10 == 0
 
 countTrue :: Tree Key Boolean -> Int
-countTrue = foldTree count 0
+countTrue = foldTree countIfTrue 0
   where
-  count _ value total = if value then total + 1 else total
+  countIfTrue _key isTrue total = if isTrue then total + 1 else total
 
-insert :: forall k v. Ord k => k -> v -> Tree k v -> Tree k v
-insert k v tree
-  | isRed tree = setBlack (ins k v tree)
-  | otherwise = ins k v tree
+insert :: forall key value. Ord key => key -> value -> Tree key value -> Tree key value
+insert key value tree
+  | isRed tree = paintBlack (insertAndRebalance key value tree)
+  | otherwise = insertAndRebalance key value tree
 
-foldTree :: forall k v b. (k -> v -> b -> b) -> b -> Tree k v -> b
-foldTree f acc = case _ of
-  Leaf -> acc
-  Node _ l k v r -> foldTree f (f k v (foldTree f acc l)) r
+foldTree :: forall key value total. (key -> value -> total -> total) -> total -> Tree key value -> total
+foldTree combine total = case _ of
+  Leaf -> total
+  Node _ left key value right -> do
+    let totalWithLeft = foldTree combine total left
+    foldTree combine (combine key value totalWithLeft) right
 
-ins :: forall k v. Ord k => k -> v -> Tree k v -> Tree k v
-ins kx vx = case _ of
-  Leaf -> Node Red Leaf kx vx Leaf
-  Node Red a ky vy b -> case compare kx ky of
-    LT -> Node Red (ins kx vx a) ky vy b
-    GT -> Node Red a ky vy (ins kx vx b)
-    EQ -> Node Red a kx vx b
-  Node Black a ky vy b -> case compare kx ky of
+-- | Can leave a red root with a red child; `insert` paints the root black.
+insertAndRebalance :: forall key value. Ord key => key -> value -> Tree key value -> Tree key value
+insertAndRebalance newKey newValue = case _ of
+  Leaf -> Node Red Leaf newKey newValue Leaf
+  Node Red left key value right -> case compare newKey key of
+    LT -> Node Red (insertInto left) key value right
+    GT -> Node Red left key value (insertInto right)
+    EQ -> Node Red left newKey newValue right
+  Node Black left key value right -> case compare newKey key of
     LT
-      | isRed a -> balanceLeft (ins kx vx a) ky vy b
-      | otherwise -> Node Black (ins kx vx a) ky vy b
+      | isRed left -> balanceLeft (insertInto left) key value right
+      | otherwise -> Node Black (insertInto left) key value right
     GT
-      | isRed b -> balanceRight a ky vy (ins kx vx b)
-      | otherwise -> Node Black a ky vy (ins kx vx b)
-    EQ -> Node Black a kx vx b
+      | isRed right -> balanceRight left key value (insertInto right)
+      | otherwise -> Node Black left key value (insertInto right)
+    EQ -> Node Black left newKey newValue right
+  where
+  insertInto tree = insertAndRebalance newKey newValue tree
 
--- | Rebalances a black node whose left child just became a red node.
-balanceLeft :: forall k v. Tree k v -> k -> v -> Tree k v -> Tree k v
-balanceLeft left kv vv right = case left of
-  Node _ (Node Red l kx vx r1) ky vy r2 -> Node Red (Node Black l kx vx r1) ky vy (Node Black r2 kv vv right)
-  Node _ l1 ky vy (Node Red l2 kx vx r) -> Node Red (Node Black l1 ky vy l2) kx vx (Node Black r kv vv right)
-  Node _ l ky vy r -> Node Black (Node Red l ky vy r) kv vv right
+-- | A black node whose left child just became red. With a red grandchild as well, the three keys
+-- | become a red node over two black ones.
+balanceLeft :: forall key value. Tree key value -> key -> value -> Tree key value -> Tree key value
+balanceLeft left highKey highValue aboveHigh = case left of
+  Node _ (Node Red belowLow lowKey lowValue lowToMiddle) middleKey middleValue middleToHigh ->
+    Node Red (Node Black belowLow lowKey lowValue lowToMiddle) middleKey middleValue (Node Black middleToHigh highKey highValue aboveHigh)
+  Node _ belowLow lowKey lowValue (Node Red lowToMiddle middleKey middleValue middleToHigh) ->
+    Node Red (Node Black belowLow lowKey lowValue lowToMiddle) middleKey middleValue (Node Black middleToHigh highKey highValue aboveHigh)
+  Node _ belowLow lowKey lowValue lowToHigh ->
+    Node Black (Node Red belowLow lowKey lowValue lowToHigh) highKey highValue aboveHigh
   Leaf -> Leaf
 
--- | Rebalances a black node whose right child just became a red node.
-balanceRight :: forall k v. Tree k v -> k -> v -> Tree k v -> Tree k v
-balanceRight left kv vv right = case right of
-  Node _ (Node Red l kx1 vx1 r1) ky vy r2 -> Node Red (Node Black left kv vv l) kx1 vx1 (Node Black r1 ky vy r2)
-  Node _ l1 ky vy (Node Red l2 kx2 vx2 r2) -> Node Red (Node Black left kv vv l1) ky vy (Node Black l2 kx2 vx2 r2)
-  Node _ l ky vy r -> Node Black left kv vv (Node Red l ky vy r)
+-- | The mirror image of `balanceLeft`.
+balanceRight :: forall key value. Tree key value -> key -> value -> Tree key value -> Tree key value
+balanceRight belowLow lowKey lowValue right = case right of
+  Node _ (Node Red lowToMiddle middleKey middleValue middleToHigh) highKey highValue aboveHigh ->
+    Node Red (Node Black belowLow lowKey lowValue lowToMiddle) middleKey middleValue (Node Black middleToHigh highKey highValue aboveHigh)
+  Node _ lowToMiddle middleKey middleValue (Node Red middleToHigh highKey highValue aboveHigh) ->
+    Node Red (Node Black belowLow lowKey lowValue lowToMiddle) middleKey middleValue (Node Black middleToHigh highKey highValue aboveHigh)
+  Node _ lowToHigh highKey highValue aboveHigh ->
+    Node Black belowLow lowKey lowValue (Node Red lowToHigh highKey highValue aboveHigh)
   Leaf -> Leaf
 
-isRed :: forall k v. Tree k v -> Boolean
+isRed :: forall key value. Tree key value -> Boolean
 isRed = case _ of
   Node Red _ _ _ _ -> true
   Node Black _ _ _ _ -> false
   Leaf -> false
 
-setBlack :: forall k v. Tree k v -> Tree k v
-setBlack = case _ of
-  Node _ l k v r -> Node Black l k v r
+paintBlack :: forall key value. Tree key value -> Tree key value
+paintBlack = case _ of
+  Node _ left key value right -> Node Black left key value right
   Leaf -> Leaf
 
 data Color = Red | Black
 
-data Tree k v = Leaf | Node Color (Tree k v) k v (Tree k v)
+data Tree key value = Leaf | Node Color (Tree key value) key value (Tree key value)
 
 newtype Key = Key Int
 
-derive instance Newtype Key _
 derive newtype instance Eq Key
 derive newtype instance Ord Key

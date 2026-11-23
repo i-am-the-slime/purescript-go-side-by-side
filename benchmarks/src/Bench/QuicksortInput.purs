@@ -5,13 +5,13 @@ import Prelude
 
 import Data.Array ((..))
 
--- | `n` scrambled numbers below 46337 (a quadratic hash of the index), for a bigger run.
+-- | `count` scrambled numbers below 46337 (a quadratic hash of the index), for a bigger run.
 generated :: Int -> Array Int
-generated n = map scramble (0 .. (n - 1))
+generated count = map scramble (0 .. (count - 1))
   where
-  scramble i = do
-    let a = i `mod` 46337
-    ((a * a) `mod` 46337 * 31 + a * 17) `mod` 46337
+  scramble position = do
+    let wrapped = position `mod` 46337
+    ((wrapped * wrapped) `mod` 46337 * 31 + wrapped * 17) `mod` 46337
 
 rocInput :: Array Int
 rocInput =

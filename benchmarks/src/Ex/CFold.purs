@@ -3,7 +3,6 @@ module Ex.CFold (main) where
 import Prelude
 
 import Bench.Input (inputSize)
-import Data.Newtype (class Newtype, un)
 import Effect (Effect)
 import Effect.Console (log)
 
@@ -11,58 +10,62 @@ import Effect.Console (log)
 -- | constants.
 main :: Effect Unit
 main = do
-  n <- inputSize 20
-  let e = mkExpr (Depth n) 1
-  log (show (eval e) <> " & " <> show (eval (constFolding (reassoc e))))
+  depth <- inputSize 20
+  let expression = sumTree (Depth depth) 1
+  log (show (eval expression) <> " & " <> show (eval (constFolding (reassoc expression))))
 
--- | A full tree of sums `depth` deep, with the numbers at its leaves counting up and down from `v`.
-mkExpr :: Depth -> Int -> Expr
-mkExpr depth v
-  | un Depth depth == 0 = if v == 0 then Var 1 else Val v
-  | otherwise = Add (mkExpr deeper (v + 1)) (mkExpr deeper (max (v - 1) 0))
-      where
-      deeper = Depth (un Depth depth - 1)
+-- | A full tree of sums, with the numbers at its leaves counting up and down from `number`.
+sumTree :: Depth -> Int -> Expr
+sumTree depth number
+  | isBottom depth = leaf number
+  | otherwise = Add (sumTree below (number + 1)) (sumTree below (max (number - 1) 0))
+  where
+  below = oneLevelDown depth
+
+-- | A zero becomes a variable, so that not everything folds away.
+leaf :: Int -> Expr
+leaf number = if number == 0 then Var 1 else Val number
 
 eval :: Expr -> Int
 eval = case _ of
   Var _ -> 0
-  Val v -> v
-  Add l r -> eval l + eval r
-  Mul l r -> eval l * eval r
+  Val number -> number
+  Add left right -> eval left + eval right
+  Mul left right -> eval left * eval right
 
 -- | Turns every chain of sums (and of products) into one that leans right.
 reassoc :: Expr -> Expr
 reassoc = case _ of
-  Add e1 e2 -> appendAdd (reassoc e1) (reassoc e2)
-  Mul e1 e2 -> appendMul (reassoc e1) (reassoc e2)
-  e -> e
+  Add left right -> rightLeaningSum (reassoc left) (reassoc right)
+  Mul left right -> rightLeaningProduct (reassoc left) (reassoc right)
+  expression -> expression
   where
-  appendAdd e1 e2 = case e1 of
-    Add a1 a2 -> Add a1 (appendAdd a2 e2)
-    _ -> Add e1 e2
+  rightLeaningSum left right = case left of
+    Add first rest -> Add first (rightLeaningSum rest right)
+    _ -> Add left right
 
-  appendMul e1 e2 = case e1 of
-    Mul a1 a2 -> Mul a1 (appendMul a2 e2)
-    _ -> Mul e1 e2
+  rightLeaningProduct left right = case left of
+    Mul first rest -> Mul first (rightLeaningProduct rest right)
+    _ -> Mul left right
 
 -- | Adds up (and multiplies out) the numbers that end up next to each other.
 constFolding :: Expr -> Expr
 constFolding = case _ of
-  Add e1 e2 -> foldAdd (constFolding e1) (constFolding e2)
-  Mul e1 e2 -> foldMul (constFolding e1) (constFolding e2)
-  e -> e
+  Add left right -> addConstants (constFolding left) (constFolding right)
+  Mul left right -> multiplyConstants (constFolding left) (constFolding right)
+  expression -> expression
   where
-  foldAdd = case _, _ of
-    Val a, Val b -> Val (a + b)
-    Val a, Add (Val b) x -> Add (Val (a + b)) x
-    Val a, Add x (Val b) -> Add (Val (a + b)) x
-    x1, x2 -> Add x1 x2
+  addConstants = case _, _ of
+    Val left, Val right -> Val (left + right)
+    Val left, Add (Val right) rest -> Add (Val (left + right)) rest
+    Val left, Add rest (Val right) -> Add (Val (left + right)) rest
+    left, right -> Add left right
 
-  foldMul = case _, _ of
-    Val a, Val b -> Val (a * b)
-    Val a, Mul (Val b) x -> Mul (Val (a * b)) x
-    Val a, Mul x (Val b) -> Mul (Val (a * b)) x
-    x1, x2 -> Mul x1 x2
+  multiplyConstants = case _, _ of
+    Val left, Val right -> Val (left * right)
+    Val left, Mul (Val right) rest -> Mul (Val (left * right)) rest
+    Val left, Mul rest (Val right) -> Mul (Val (left * right)) rest
+    left, right -> Mul left right
 
 data Expr
   = Add Expr Expr
@@ -72,4 +75,8 @@ data Expr
 
 newtype Depth = Depth Int
 
-derive instance Newtype Depth _
+isBottom :: Depth -> Boolean
+isBottom (Depth levels) = levels == 0
+
+oneLevelDown :: Depth -> Depth
+oneLevelDown (Depth levels) = Depth (levels - 1)

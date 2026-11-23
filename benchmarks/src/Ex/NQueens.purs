@@ -6,46 +6,54 @@ import Bench.Input (inputSize)
 import Data.Array ((..))
 import Data.Array as Array
 import Data.FoldableWithIndex (allWithIndex)
-import Data.Newtype (class Newtype, un)
 import Data.Ord (abs)
 import Effect (Effect)
 import Effect.Console (logShow)
 
 main :: Effect Unit
 main = do
-  n <- inputSize 13
-  logShow (Array.length (solutions (BoardSize n)))
+  size <- inputSize 13
+  logShow (Array.length (solutions (BoardSize size)))
 
 -- | Every way to put a queen in each column so that no two attack each other.
 solutions :: BoardSize -> Array Placement
-solutions size = placeColumns (un BoardSize size)
+solutions size = placeQueensIn (columnCount size)
   where
-  placeColumns columns
-    | columns <= 0 = [ [] ]
-    | otherwise = Array.concatMap addQueen (placeColumns (columns - 1))
+  placeQueensIn columns
+    | columns <= 0 = [ noQueens ]
+    | otherwise = Array.concatMap addQueen (placeQueensIn (columns - 1))
 
-  addQueen placed = (_ `Array.cons` placed) <$> Array.filter (safeFrom placed) (rows size)
+  addQueen placed = withQueenOnTop placed <$> Array.filter (isSafeFrom placed) (rows size)
+
+  noQueens = []
+
+  withQueenOnTop placed row = Array.cons row placed
 
 -- | The rows of the queens placed so far, the latest column first.
 type Placement = Array Row
 
--- | No queen placed so far shares the row or a diagonal with this one.
-safeFrom :: Placement -> Row -> Boolean
-safeFrom placed queen = allWithIndex notAttacking placed
+isSafeFrom :: Placement -> Row -> Boolean
+isSafeFrom placed newQueen = allWithIndex leavesAlone placed
   where
-  notAttacking i other = other /= queen && distance other queen /= i + 1
+  leavesAlone index queen = not (attacks queen newQueen (columnsApart index))
+
+  columnsApart index = index + 1
+
+attacks :: Row -> Row -> Int -> Boolean
+attacks queen otherQueen columnsApart = sameRow queen otherQueen || sameDiagonal queen otherQueen columnsApart
+
+sameRow :: Row -> Row -> Boolean
+sameRow (Row row) (Row otherRow) = row == otherRow
+
+sameDiagonal :: Row -> Row -> Int -> Boolean
+sameDiagonal (Row row) (Row otherRow) columnsApart = abs (row - otherRow) == columnsApart
 
 rows :: BoardSize -> Array Row
-rows size = Row <$> (1 .. un BoardSize size)
+rows (BoardSize size) = Row <$> (1 .. size)
 
-distance :: Row -> Row -> Int
-distance a b = abs (un Row a - un Row b)
+columnCount :: BoardSize -> Int
+columnCount (BoardSize size) = size
 
 newtype Row = Row Int
 
-derive instance Newtype Row _
-derive newtype instance Eq Row
-
 newtype BoardSize = BoardSize Int
-
-derive instance Newtype BoardSize _

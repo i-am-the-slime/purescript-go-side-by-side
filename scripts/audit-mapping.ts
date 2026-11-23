@@ -103,8 +103,14 @@ const exceptions: Exception[] = [
   {
     example: "RBTree",
     rule: "opener",
-    go: /^if kx (<|==) ky2? \{$/,
-    reason: "case of `compare kx ky`: the comparison is `compare`'s own, so it stays on the case",
+    go: /^if newKey (<|==) key2? \{$/,
+    reason: "case of `compare newKey key`: the comparison is `compare`'s own, so it stays on the case",
+  },
+  {
+    example: "CFold",
+    rule: "opener",
+    go: /^if depth == 0 \{$/,
+    reason: "the guard `isBottom depth` picks `leaf number`, an inlined helper; its body goes to the helper",
   },
   {
     example: "Classes",

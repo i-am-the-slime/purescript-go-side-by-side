@@ -8,26 +8,28 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Console (log, logShow)
-import Ex.RBTree (Key, Tree(..), countTrue, insertNumbered)
+import Ex.RBTree (Key, Tree(..), countTrue, insertNumber)
 
 main :: Effect Unit
 main = do
-  n <- inputSize 4200000
-  case Array.last (makeMaps 5 n) of
+  count <- inputSize 4200000
+  case Array.last (keptVersions 5 count) of
     Just latest -> logShow (countTrue latest)
     Nothing -> log "fail"
 
--- | Ex.RBTree's tree, keeping every `freq`th version along the way, so the versions share
+-- | Ex.RBTree's tree, keeping every `interval`th version along the way, so the versions share
 -- | structure.
-makeMaps :: Int -> Int -> Array (Tree Key Boolean)
-makeMaps freq = go Leaf []
+keptVersions :: Int -> Int -> Array (Tree Key Boolean)
+keptVersions interval count = insertNumbersDownFrom count Leaf []
   where
-  go tree checkpoints n
-    | n <= 0 = Array.snoc checkpoints tree
+  insertNumbersDownFrom number tree kept
+    | number <= 0 = Array.snoc kept tree
     | otherwise = do
-        let next = insertNumbered n tree
-        go next (keep n next checkpoints) (n - 1)
+        let nextTree = insertNumber number tree
+        insertNumbersDownFrom (number - 1) nextTree (keepAt number nextTree kept)
 
-  keep n tree checkpoints
-    | n `mod` freq == 0 = Array.snoc checkpoints tree
-    | otherwise = checkpoints
+  keepAt number tree kept
+    | isCheckpoint number = Array.snoc kept tree
+    | otherwise = kept
+
+  isCheckpoint number = number `mod` interval == 0
