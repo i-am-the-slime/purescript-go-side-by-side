@@ -33,17 +33,17 @@ solutions size = placeQueensIn (columnCount size)
 type Placement = Array Row
 
 isSafeFrom :: Placement -> Row -> Boolean
-isSafeFrom placed newQueen = allWithIndex leavesAlone placed
+isSafeFrom placed newQueen = allWithIndex leavesNewQueenAlone placed
   where
-  leavesAlone index queen = not (attacks queen newQueen (columnsApart index))
+  leavesNewQueenAlone index queen = leavesAlone queen newQueen (columnsApart index)
 
   columnsApart index = index + 1
 
-attacks :: Row -> Row -> Int -> Boolean
-attacks queen otherQueen columnsApart = sameRow queen otherQueen || sameDiagonal queen otherQueen columnsApart
+leavesAlone :: Row -> Row -> Int -> Boolean
+leavesAlone = not attacks
 
-sameRow :: Row -> Row -> Boolean
-sameRow (Row row) (Row otherRow) = row == otherRow
+attacks :: Row -> Row -> Int -> Boolean
+attacks queen otherQueen columnsApart = queen == otherQueen || sameDiagonal queen otherQueen columnsApart
 
 sameDiagonal :: Row -> Row -> Int -> Boolean
 sameDiagonal (Row row) (Row otherRow) columnsApart = abs (row - otherRow) == columnsApart
@@ -55,5 +55,7 @@ columnCount :: BoardSize -> Int
 columnCount (BoardSize size) = size
 
 newtype Row = Row Int
+
+derive newtype instance Eq Row
 
 newtype BoardSize = BoardSize Int
