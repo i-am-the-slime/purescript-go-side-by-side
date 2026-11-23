@@ -33,14 +33,14 @@ type Measured = { machine :: String, timings :: Array Timing }
 -- | The Perceus benchmarks (Koka's and Roc's), ported to PureScript and to plain Go.
 measured :: Measured
 measured =
-  { machine: "Median of 5 hyperfine runs on Mark's Mac, Go 1.27.4 with GOEXPERIMENT=simd, 2026-11-23, with the machine busy (load average 7 to 9). Roc (alpha) and Koka were timed in an earlier run."
+  { machine: "Median of 7 hyperfine runs (9 for Deriv) on Mark's Mac, Go 1.27.4 with GOEXPERIMENT=simd, 2026-11-23, with the machine somewhat busy (load average 3 to 7). Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
   , timings:
-      [ timing "NQueens" "n = 13" 0.591 0.435 [ roc 1.47, koka 0.38 ] Nothing
-      , timing "RBTree" "4.2 M inserts" 0.353 2.25 [ roc 0.75, koka 0.28 ] (Just "Hand Go allocates a new node at every step and spends most of its time collecting garbage (14 s of CPU for 2.2 s on the clock); the tree Iris builds is never shared, so it updates its nodes in place.")
-      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 3.76 2.30 [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so Iris has to copy them instead of updating them in place, and pays for finding out.")
-      , timing "Deriv" "10 derivatives" 0.932 0.845 [ roc 1.12, koka 0.33 ] Nothing
-      , timing "CFold" "depth 20" 0.159 0.329 [ roc 0.094, koka 0.051 ] Nothing
-      , timing "Quicksort" "1 M numbers" 0.072 0.105 [ { name: "Roc RC1", seconds: 0.070 } ] Nothing
+      [ timing "NQueens" "n = 13" 0.710 0.424 [ roc 1.47, koka 0.38 ] (Just "Both sides copy a placement to add a queen. Hand Go stops checking at the first queen that attacks; the Go Iris writes for allWithIndex looks at every queen placed so far.")
+      , timing "RBTree" "4.2 M inserts" 0.347 2.16 [ roc 0.75, koka 0.28 ] (Just "Hand Go allocates a new node at every step and spends most of its time collecting garbage (14 s of CPU for 2.2 s on the clock); the tree Iris builds is never shared, so it updates its nodes in place.")
+      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.68 2.23 [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so Iris copies them instead of updating them in place, as hand Go does at every step. Keeping the trees takes an array, which Iris appends to in place.")
+      , timing "Deriv" "10 derivatives" 0.782 0.723 [ roc 1.12, koka 0.33 ] Nothing
+      , timing "CFold" "depth 20" 0.146 0.288 [ roc 0.094, koka 0.051 ] Nothing
+      , timing "Quicksort" "1 M numbers" 0.073 0.099 [ { name: "Roc RC1", seconds: 0.070 } ] Nothing
       ]
   }
   where

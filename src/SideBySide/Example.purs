@@ -104,7 +104,7 @@ chapters =
     }
   , { title: "Benchmarks against hand-written Go"
     , entries:
-        [ e "NQueens" "N-queens: lists"
+        [ e "NQueens" "N-queens: arrays"
         , e "RBTree" "Red-black tree"
         , e "RBTreeCk" "Red-black tree, shared"
         , e "Deriv" "Symbolic derivatives"

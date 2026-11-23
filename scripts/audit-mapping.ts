@@ -58,6 +58,13 @@ const exceptions: Exception[] = [
       "the append of a fused pipeline stays on the pipeline's first line; the mapped value carries a span to its `map` stage",
   },
   {
+    example: "NQueens",
+    rule: "opener",
+    go: /^if accumulator \{$/,
+    reason:
+      "the filter's test is the inlined `safeFrom`; the append of the fused concatMap, filter and map stays on the concatMap's line",
+  },
+  {
     example: "Fusion",
     rule: "opener",
     go: /^if value > 5 \{$/,
