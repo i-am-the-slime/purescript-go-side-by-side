@@ -1,9 +1,10 @@
 -- | The red-black tree of Koka's rbtree benchmark (and Roc's r_b_tree_ck).
-module Ex.RBTree (main, Color(..), Tree(..), insert, foldTree, countTrue) where
+module Ex.RBTree (main, Color(..), Tree(..), Key(..), insert, foldTree, countTrue, insertNumbered) where
 
 import Prelude
 
 import Bench.Input (inputSize)
+import Data.Newtype (class Newtype)
 import Effect (Effect)
 import Effect.Console (logShow)
 
@@ -12,21 +13,22 @@ main = do
   n <- inputSize 4200000
   logShow (countTrue (makeTree n))
 
-makeTree :: Int -> Tree Int Boolean
+-- | The keys from `n` down to 1, every tenth one true.
+makeTree :: Int -> Tree Key Boolean
 makeTree = go Leaf
   where
   go tree n
     | n <= 0 = tree
-    | otherwise = go (insert n (n `mod` 10 == 0) tree) (n - 1)
+    | otherwise = go (insertNumbered n tree) (n - 1)
 
-countTrue :: Tree Int Boolean -> Int
-countTrue tree = foldTree count 0 tree
+-- | Puts in the key `n`, true when it is a multiple of ten.
+insertNumbered :: Int -> Tree Key Boolean -> Tree Key Boolean
+insertNumbered n = insert (Key n) (n `mod` 10 == 0)
+
+countTrue :: Tree Key Boolean -> Int
+countTrue = foldTree count 0
   where
-  count _ v acc = if v then acc + 1 else acc
-
-data Color = Red | Black
-
-data Tree k v = Leaf | Node Color (Tree k v) k v (Tree k v)
+  count _ value total = if value then total + 1 else total
 
 insert :: forall k v. Ord k => k -> v -> Tree k v -> Tree k v
 insert k v tree
@@ -80,3 +82,13 @@ setBlack :: forall k v. Tree k v -> Tree k v
 setBlack = case _ of
   Node _ l k v r -> Node Black l k v r
   Leaf -> Leaf
+
+data Color = Red | Black
+
+data Tree k v = Leaf | Node Color (Tree k v) k v (Tree k v)
+
+newtype Key = Key Int
+
+derive instance Newtype Key _
+derive newtype instance Eq Key
+derive newtype instance Ord Key

@@ -6,48 +6,35 @@ import (
 	"perceus/common"
 )
 
-// List is an immutable cons list; nil is the empty list.
-type List struct {
-	head int
-	tail *List
-}
-
-type Solutions struct {
-	head *List
-	tail *Solutions
-}
-
-func safe(queen, diagonal int, xs *List) bool {
-	for ; xs != nil; xs = xs.tail {
-		q := xs.head
+// safe reports whether a queen in this row is attacked by none of the queens in
+// solution, the newest column first.
+func safe(queen int, solution []int) bool {
+	for i, q := range solution {
+		diagonal := i + 1
 		if queen == q || queen == q+diagonal || queen == q-diagonal {
 			return false
 		}
-		diagonal++
 	}
 	return true
 }
 
-func findSolutions(n, k int) *Solutions {
+// findSolutions returns every way to put a queen in each of the first k columns.
+func findSolutions(n, k int) [][]int {
 	if k <= 0 {
-		return &Solutions{head: nil}
+		return [][]int{{}}
 	}
-	var acc *Solutions
-	for s := findSolutions(n, k-1); s != nil; s = s.tail {
-		for q := n; q > 0; q-- {
-			if safe(q, 1, s.head) {
-				acc = &Solutions{&List{q, s.head}, acc}
+	var solutions [][]int
+	for _, solution := range findSolutions(n, k-1) {
+		for queen := 1; queen <= n; queen++ {
+			if safe(queen, solution) {
+				solutions = append(solutions, append([]int{queen}, solution...))
 			}
 		}
 	}
-	return acc
+	return solutions
 }
 
 func main() {
 	n := common.Arg(13)
-	count := 0
-	for s := findSolutions(n, n); s != nil; s = s.tail {
-		count++
-	}
-	fmt.Println(count)
+	fmt.Println(len(findSolutions(n, n)))
 }

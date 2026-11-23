@@ -6,15 +6,16 @@
         "core": {
           "dependencies": [
             "arrays",
+            "arrays-indexed",
             "console",
             "effect",
             "foldable-traversable",
             "integers",
-            "lists",
             "maybe",
+            "newtype",
+            "partial",
             "prelude",
-            "st",
-            "tuples"
+            "st"
           ]
         },
         "test": {
@@ -598,7 +599,12 @@
         "zipperarray": "2.0.0"
       }
     },
-    "extra_packages": {}
+    "extra_packages": {
+      "arrays-indexed": {
+        "git": "https://github.com/rowtype-yoga/purescript-arrays-indexed.git",
+        "ref": "v0.1.0"
+      }
+    }
   },
   "packages": {
     "arrays": {
@@ -620,6 +626,20 @@
         "tuples",
         "unfoldable",
         "unsafe-coerce"
+      ]
+    },
+    "arrays-indexed": {
+      "type": "git",
+      "url": "https://github.com/rowtype-yoga/purescript-arrays-indexed.git",
+      "rev": "4c4998441726cfbea4b780b2118175297ab0087c",
+      "dependencies": [
+        "arrays",
+        "foldable-traversable",
+        "maybe",
+        "partial",
+        "prelude",
+        "st",
+        "tuples"
       ]
     },
     "bifunctors": {
@@ -787,36 +807,6 @@
       "dependencies": [
         "control",
         "prelude"
-      ]
-    },
-    "lazy": {
-      "type": "registry",
-      "version": "6.0.0",
-      "integrity": "sha256-MHRC+1Pc+AjortBp4b/e1e6KpEpsDwaJBNBB7TOL+1I=",
-      "dependencies": [
-        "control",
-        "foldable-traversable",
-        "invariant",
-        "prelude"
-      ]
-    },
-    "lists": {
-      "type": "registry",
-      "version": "7.0.0",
-      "integrity": "sha256-/mGd7wLoU+wsTcqii7SSUByxsvwvjnu2PjwAD47yYb4=",
-      "dependencies": [
-        "bifunctors",
-        "control",
-        "foldable-traversable",
-        "lazy",
-        "maybe",
-        "newtype",
-        "nonempty",
-        "partial",
-        "prelude",
-        "tailrec",
-        "tuples",
-        "unfoldable"
       ]
     },
     "maybe": {

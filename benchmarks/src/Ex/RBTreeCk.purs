@@ -4,24 +4,30 @@ module Ex.RBTreeCk (main) where
 import Prelude
 
 import Bench.Input (inputSize)
-import Data.List (List(..), (:))
+import Data.Array as Array
+import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Console (log, logShow)
-import Ex.RBTree (Tree(..), countTrue, insert)
+import Ex.RBTree (Key, Tree(..), countTrue, insertNumbered)
 
 main :: Effect Unit
 main = do
   n <- inputSize 4200000
-  case makeMaps 5 n of
-    latest : _ -> logShow (countTrue latest)
-    Nil -> log "fail"
+  case Array.last (makeMaps 5 n) of
+    Just latest -> logShow (countTrue latest)
+    Nothing -> log "fail"
 
--- | Every `freq`th tree along the way is kept, so the trees share structure.
-makeMaps :: Int -> Int -> List (Tree Int Boolean)
-makeMaps freq = go Leaf Nil
+-- | Ex.RBTree's tree, keeping every `freq`th version along the way, so the versions share
+-- | structure.
+makeMaps :: Int -> Int -> Array (Tree Key Boolean)
+makeMaps freq = go Leaf []
   where
   go tree checkpoints n
-    | n <= 0 = tree : checkpoints
+    | n <= 0 = Array.snoc checkpoints tree
     | otherwise = do
-        let next = insert n (n `mod` 10 == 0) tree
-        go next (if n `mod` freq == 0 then next : checkpoints else checkpoints) (n - 1)
+        let next = insertNumbered n tree
+        go next (keep n next checkpoints) (n - 1)
+
+  keep n tree checkpoints
+    | n `mod` freq == 0 = Array.snoc checkpoints tree
+    | otherwise = checkpoints
