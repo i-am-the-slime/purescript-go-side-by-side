@@ -135,8 +135,8 @@ exceptions =
     }
   , { example: "Poly2"
     , rule: "opener"
-    , go: pattern """^if (4 [<=]=? y|prim\.CompareString\("w9", y\) < 0|"w9" == y) \{$"""
-    , reason: "case of `compare x y`: the comparison is `compare`'s own, so it stays on the case"
+    , go: pattern """^if (4 [<=]=? i|prim\.CompareString\("w9", s\) < 0|"w9" == s) \{$"""
+    , reason: "case of `compare wanted (elementAt middle)`: the comparison is `compare`'s own, so it stays on the case"
     }
   , { example: "RBTree"
     , rule: "opener"

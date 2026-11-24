@@ -54,9 +54,9 @@ add = case _, _ of
   Val left, Val right -> Val (left + right)
   Val 0, right -> right
   left, Val 0 -> left
-  left, Val constant -> add (Val constant) left
+  left, constant@(Val _) -> add constant left
   Val constant, Add (Val other) rest -> add (Val (constant + other)) rest
-  left, Add (Val constant) rest -> add (Val constant) (add left rest)
+  left, Add constant@(Val _) rest -> add constant (add left rest)
   Add first second, right -> add first (add second right)
   left, right -> Add left right
 
@@ -68,9 +68,9 @@ mul = case _, _ of
   _, Val 0 -> Val 0
   Val 1, right -> right
   left, Val 1 -> left
-  left, Val constant -> mul (Val constant) left
+  left, constant@(Val _) -> mul constant left
   Val constant, Mul (Val other) rest -> mul (Val (constant * other)) rest
-  left, Mul (Val constant) rest -> mul (Val constant) (mul left rest)
+  left, Mul constant@(Val _) rest -> mul constant (mul left rest)
   Mul first second, right -> mul first (mul second right)
   left, right -> Mul left right
 

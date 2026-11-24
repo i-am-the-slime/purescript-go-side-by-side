@@ -85,7 +85,7 @@ chapters =
         , e "Fields2" "Record fields, again"
         , e "Simd" "SIMD"
         , e "ST" "ST arrays"
-        , e "ST2" "ST arrays, swap"
+        , e "ST2" "ST arrays, prefix sums"
         , e "ST3" "ST arrays, again"
         ]
     }
