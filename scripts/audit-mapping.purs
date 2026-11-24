@@ -95,8 +95,8 @@ exceptions =
     }
   , { example: "Quicksort"
     , rule: "opener"
-    , go: pattern """^for \{$"""
-    , reason: "the scan loop is `partition`'s helper inlined at the Go level, which keeps the caller's lines rather than carrying the helper's"
+    , go: pattern """^if item <= pivot \{$"""
+    , reason: "the scan loop is `partition`'s helper inlined at the Go level; its loop now sits on the `scan` call, but the test inside keeps a line of `quicksort` rather than carrying the helper's"
     }
   , { example: "Routes"
     , rule: "opener"
