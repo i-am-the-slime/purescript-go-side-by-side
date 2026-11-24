@@ -53,7 +53,14 @@ table examples = Array.filter (not Array.null <<< _.entries) (map present chapte
 
 chapters :: Array { title :: String, entries :: Array { name :: String, label :: String } }
 chapters =
-  [ { title: "The basics"
+  [ { title: "Real programs"
+    , entries:
+        [ e "BookShelf" "An HTTP API"
+        , e "Invoice" "Protobuf in, protobuf out"
+        , e "Expenses" "A CSV report"
+        ]
+    }
+  , { title: "The basics"
     , entries:
         [ e "Prims" "Int, Number, String, Boolean, Char"
         , e "Constants" "Constants"

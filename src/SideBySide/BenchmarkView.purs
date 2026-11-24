@@ -1,6 +1,7 @@
 -- | The numbers beside an example that is also a benchmark, and the page of library benchmarks.
 module SideBySide.BenchmarkView
   ( benchmarkPanel
+  , showcasePanel
   , librariesView
   , seconds
   , thousands
@@ -17,7 +18,7 @@ import Data.String as String
 import Data.String.CodeUnits as CodeUnits
 import Data.Tuple.Nested ((/\))
 import React.Basic.Hooks (JSX)
-import SideBySide.Benchmarks (HttpRun, ProtobufRun, Timing, codeLines, httpRuns, measured, percentOfHandGo, percentOfIdiomaticGo, protobufRuns)
+import SideBySide.Benchmarks (HttpRun, Measure(..), ProtobufRun, Showcase, Timing, codeLines, httpRuns, measured, percentOfHandGo, percentOfHandGoIn, percentOfIdiomaticGo, protobufRuns)
 import SideBySide.Example (Example)
 import Yoga.React.DOM (text)
 import Yoga.React.DOM.HTML as H
@@ -84,6 +85,42 @@ benchmarkPanel example timing = H.section { className: "bench", "aria-label": "B
     , H.span { className: "track" } [ H.i { style: css { width: show (100.0 * run.seconds / longest) <> "%" } } ([] :: Array JSX) ]
     , H.span { className: "value" } (seconds run.seconds)
     ]
+
+-- | How much code a real program takes in PureScript, in the Go Iris writes for it and in Go
+-- | written by hand, and how fast the two Gos run.
+showcasePanel :: Example -> Showcase -> JSX
+showcasePanel example showcase = H.section { className: "bench", "aria-label": "Real program" }
+  [ H.div { className: "speed" } (showcase.runs >>= speed)
+  , H.div { className: "bars", role: "list", "aria-label": barsLabel } (showcase.runs >>= bars)
+  , H.div { className: "size" }
+      [ H.span { className: "caption" } "Lines of code"
+      , H.span {} [ H.b {} (show (codeLines example.purs)), text " PureScript" ]
+      , H.span {} [ H.b {} (show (sum (codeLines <<< _.text <$> example.hand))), text " Go by hand" ]
+      , H.span {} [ H.b {} (show (codeLines example.go)), text " Go from Iris" ]
+      ]
+  , H.p { className: "note" } [ H.span {} showcase.note ]
+  ]
+  where
+  speed run = do
+    let percent = percentOfHandGoIn showcase.measure run
+    [ H.strong {} (show percent <> "%"), H.span {} ("of Go's speed, " <> run.input) ]
+
+  barsLabel = if showcase.measure == RequestsPerSecond then "Requests per second, longer is faster" else "Run time, shorter is faster"
+
+  bars run =
+    [ bar run.input { name: "Iris → Go", value: run.iris, kind: "iris" } (longest run)
+    , bar run.input { name: "Go by hand", value: run.handGo, kind: "go" } (longest run)
+    ]
+
+  longest run = max run.iris run.handGo
+
+  bar input entry most = H.div { className: "run " <> entry.kind, role: "listitem", title: entry.name <> ", " <> input <> ": " <> shown entry.value }
+    [ H.span { className: "name" } entry.name
+    , H.span { className: "track" } [ H.i { style: css { width: show (100.0 * entry.value / most) <> "%" } } ([] :: Array JSX) ]
+    , H.span { className: "value" } (shown entry.value)
+    ]
+
+  shown value = if showcase.measure == RequestsPerSecond then thousands value <> "/s" else seconds value
 
 -- | HTTP and protobuf libraries written in PureScript, compiled by Iris, against their usual Go
 -- | counterparts.

@@ -8,7 +8,7 @@ import Data.Newtype (un)
 import Effect (Effect)
 import Data.Array as Array
 import SideBySide.BenchmarkView (seconds, thousands)
-import SideBySide.Benchmarks (codeLines, percentOfHandGo, percentOfIdiomaticGo, timingFor)
+import SideBySide.Benchmarks (Measure(..), codeLines, percentOfHandGo, percentOfHandGoIn, percentOfIdiomaticGo, showcaseFor, timingFor)
 import SideBySide.Example (Example, table)
 import SideBySide.Files (fileHolding, goFiles, toGlobal, toLocal)
 import SideBySide.Header (headerFolds)
@@ -54,6 +54,14 @@ benchmarksSpec = describe "Benchmarks" do
   it "counts Go lines with code, leaving out the package, the import block and comments" do
     codeLines "package main\n\nimport (\n\t\"fmt\"\n\n\t\"perceus/common\"\n)\n\n// Says hi.\nfunc main() {\n\tfmt.Println(\" & \")\n}\n"
       `shouldEqual` 3
+
+  it "has numbers for every real program" do
+    (Array.length <<< Array.fromFoldable <<< showcaseFor <$> [ "BookShelf", "Invoice", "Expenses", "NQueens" ])
+      `shouldEqual` [ 1, 1, 1, 0 ]
+
+  it "gives a real program's speed as a share of hand-written Go's, whatever it counts" do
+    percentOfHandGoIn Seconds { input: "", iris: 0.02, handGo: 0.03 } `shouldEqual` 150
+    percentOfHandGoIn RequestsPerSecond { input: "", iris: 90000.0, handGo: 100000.0 } `shouldEqual` 90
 
   it "writes short times in milliseconds and long ones in seconds" do
     (seconds <$> [ 0.072, 0.591, 2.25, 3.758 ]) `shouldEqual` [ "72 ms", "591 ms", "2.25 s", "3.76 s" ]

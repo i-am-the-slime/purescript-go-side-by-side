@@ -12,6 +12,11 @@ module SideBySide.Benchmarks
   , httpRuns
   , ProtobufRun
   , protobufRuns
+  , Showcase
+  , ShowcaseRun
+  , Measure(..)
+  , showcaseFor
+  , percentOfHandGoIn
   ) where
 
 import Prelude
@@ -118,3 +123,44 @@ protobufRuns =
   ]
   where
   run message direction yoga protocGenGo = { message, direction, yoga, protocGenGo }
+
+-- | A real program, written in PureScript and compiled by Iris, next to the Go a Go programmer
+-- | would write for it, timed on the same input.
+type Showcase = { example :: String, measure :: Measure, runs :: Array ShowcaseRun, note :: String }
+
+-- | What a showcase's numbers count.
+data Measure = Seconds | RequestsPerSecond
+
+derive instance Eq Measure
+
+type ShowcaseRun = { input :: String, iris :: Number, handGo :: Number }
+
+showcaseFor :: String -> Maybe Showcase
+showcaseFor name = Array.find (\showcase -> showcase.example == name) showcases
+
+showcases :: Array Showcase
+showcases =
+  [ { example: "BookShelf"
+    , measure: RequestsPerSecond
+    , runs: [ run "GET /books/2, 50 connections" 95940.0 120861.0, run "GET /books/2, 200 connections" 131474.0 132809.0 ]
+    , note: "Requests per second with oha, median of three 8 second runs on loopback. The hand-written server uses net/http's ServeMux and encoding/json. On top of what the Go does, yoga-go-http-om checks that the JSON body has every field at its type and answers a 400 that lists every field that didn't parse."
+    }
+  , { example: "Invoice"
+    , measure: Seconds
+    , runs: [ run "an order of 100,000 lines, 1.8 MB" 0.0231 0.0141 ]
+    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac. The Go uses the code protoc-gen-go writes. Encoding and decoding messages over and over, as a server does, yoga's codec is 1.2 to 4.3 times as fast as protoc-gen-go's (see Libraries against Go's own). A program that encodes one big message once is slower: yoga's writer starts small, and the encoding starts over in a writer twice the size until it fits."
+    }
+  , { example: "Expenses"
+    , measure: Seconds
+    , runs: [ run "100,000 rows, 3.4 MB" 0.0258 0.0218 ]
+    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac. The Go reads the file with encoding/csv and checks dates with time.Parse."
+    }
+  ]
+  where
+  run input iris handGo = { input, iris, handGo }
+
+-- | Iris's speed as a share of the hand-written Go's: 100 is as fast, 200 twice as fast.
+percentOfHandGoIn :: Measure -> ShowcaseRun -> Int
+percentOfHandGoIn measure { iris, handGo } = Int.round (100.0 * share)
+  where
+  share = if measure == RequestsPerSecond then iris / handGo else handGo / iris

@@ -49,10 +49,12 @@ useTheExamplesToolchain = do
   _ <- setEnvUnlessSet "GOEXPERIMENT" "simd"
   pure unit
 
--- | dist/data.json: the docs examples and the benchmarks, with the hand-written Go.
+-- | dist/data.json: the docs examples, the benchmarks and the real programs, with the
+-- | hand-written Go.
 extractAndCombine :: forall r. FilePath -> Om r () Unit
 extractAndCombine examples = do
-  benchmarks <- (_ / "benchmarks") <$> (cwd # liftEffect)
+  here <- cwd # liftEffect
   xPipe "gogogo" [ "scripts/extract.purs", examples, "dist/docs.json" ]
-  xPipe "gogogo" [ "scripts/extract.purs", benchmarks, "dist/benchmarks.json" ]
-  xPipe "gogogo" [ "scripts/combine.purs", "dist/data.json", "benchmarks/hand", "benchmarks/hand-idiomatic", "dist/docs.json", "dist/benchmarks.json" ]
+  xPipe "gogogo" [ "scripts/extract.purs", here / "benchmarks", "dist/benchmarks.json" ]
+  xPipe "gogogo" [ "scripts/extract.purs", here / "showcases", "dist/showcases.json" ]
+  xPipe "gogogo" [ "scripts/combine.purs", "dist/data.json", "benchmarks/hand:showcases/hand", "benchmarks/hand-idiomatic", "dist/docs.json", "dist/benchmarks.json", "dist/showcases.json" ]

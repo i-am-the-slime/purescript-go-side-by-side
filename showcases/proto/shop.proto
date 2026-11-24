@@ -1,0 +1,32 @@
+syntax = "proto3";
+package shop;
+
+option go_package = "showcases.local/hand/Invoice/shoppb";
+
+message Order {
+  string id = 1;
+  string customer = 2;
+  repeated Line lines = 3;
+  string coupon = 4;
+}
+
+message Line {
+  string sku = 1;
+  int32 quantity = 2;
+  int32 unit_price_cents = 3;
+}
+
+message Invoice {
+  string order_id = 1;
+  string customer = 2;
+  repeated InvoiceLine lines = 3;
+  int32 subtotal_cents = 4;
+  int32 discount_cents = 5;
+  int32 total_cents = 6;
+}
+
+message InvoiceLine {
+  string sku = 1;
+  int32 quantity = 2;
+  int32 cents = 3;
+}

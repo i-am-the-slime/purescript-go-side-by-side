@@ -14,8 +14,8 @@ import Foreign (unsafeToForeign)
 import React.Basic (keyed)
 import React.Basic.Hooks (JSX, useEffect, useState')
 import React.Basic.Hooks as React
-import SideBySide.BenchmarkView (benchmarkPanel, librariesView)
-import SideBySide.Benchmarks (timingFor)
+import SideBySide.BenchmarkView (benchmarkPanel, librariesView, showcasePanel)
+import SideBySide.Benchmarks (showcaseFor, timingFor)
 import SideBySide.CodePane (codePane)
 import SideBySide.Example (Chapter, Entry)
 import SideBySide.Files (Shown, fileHolding, goFiles, pureScriptFile)
@@ -91,7 +91,7 @@ rail = component "Rail" \{ chapters, shown, choose } -> React.do
   librariesHeading = "Libraries against Go's own"
   librariesLabel = "HTTP and protobuf"
 
--- | The example's title, and how fast it runs if it is a benchmark too.
+-- | The example's title, and how fast it runs if it is a benchmark or a real program.
 heading :: Entry -> JSX
 heading entry = H.div { className: "intro" }
   ( [ H.div { className: "head" }
@@ -103,6 +103,7 @@ heading entry = H.div { className: "intro" }
         ]
     ]
       <> (Array.fromFoldable (timingFor entry.example.name) <#> benchmarkPanel entry.example)
+      <> (Array.fromFoldable (showcaseFor entry.example.name) <#> showcasePanel entry.example)
   )
 
 -- | Both panes for one example, the Go pane one file at a time: the files Iris wrote, then any

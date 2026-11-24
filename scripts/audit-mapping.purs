@@ -164,6 +164,41 @@ exceptions =
     , reason: "Eq for a record is built from Data.Eq's instances for its fields; no line of the example writes it"
     }
   ]
+    <> (realProgram <$> [ "Invoice", "Expenses" ])
+    <>
+      [ { example: "BookShelf"
+        , rule: "opener"
+        , go: pattern """^(case maybe\.Tag(Just|Nothing):|default: // maybe\.TagNothing|result3 = func\(book shared\.Book\) bool \{)$"""
+        , reason: "the branches of a `case` in a handler's do block send the reply, which `handle do` builds, and `writtenBy`'s lambda is on its own line after `maybe`"
+        }
+      , { example: "Invoice"
+        , rule: "opener"
+        , go: pattern """^(case "":|case "TENOFF":|default:)$"""
+        , reason: "each coupon's branch goes on to encode the invoice, the rest of `invoiceFor`'s do block, which the branches share through a join point"
+        }
+      , { example: "Invoice"
+        , rule: "unmapped-go"
+        , go: pattern """^(func invoiceForJoin\w*\(.*|for \{|switch step \{|case shared\.InvoiceForJoinRetryStep:|default: // shared\.InvoiceForJoinAttemptStep|var writer Yoga_Protobuf_Writer_ffi\.Writer|return invoiceForJoinRetryOrInvoiceForJoinAttempt\(.*)$"""
+        , reason: "Yoga.Protobuf.Writer's encodeWith, its retry loop specialised for the invoice: library code, no line of the example"
+        }
+      , { example: "Expenses"
+        , rule: "opener"
+        , go: pattern """^(for _, (row|x2) := range (array|b) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int32\{4, 2, 2\}\) && every \{|return func\(amount int32\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{)$"""
+        , reason: "traverse's and maximumBy's loops are inlined into the code that calls them, and V's apply checks both sides of `ado` on the line of the `atLine case`"
+        }
+      , { example: "Expenses"
+        , rule: "unmapped-go"
+        , go: pattern """^(func reportColumn\(text string\) string \{|return string\(appendReportColumn\(nil, text\)\))$"""
+        , reason: "the string-building copy of a where helper is called through a wrapper Iris writes without a line"
+        }
+      ]
+  where
+  realProgram example =
+    { example
+    , rule: "unmapped-go"
+    , go: pattern """^(type \w+ struct \{|const \(|[A-Z]\w* +[\w\[\]\.\*\(\) ]+|\w+ = iota|\w+(Left|Right)|Right struct\{\}|var No\w+ = \w+\{Tag: maybe\.TagNothing\}|func (Left|Right|Just)\w+\(.*|return (Either|Maybe)\w+\{Tag: .*)$"""
+    , reason: "the structs of the program's records and of Either and Maybe at its types, and their constructors: Iris writes them without a line"
+    }
 
 -- | Block openers whose whole body maps to one PureScript line that isn't the opener's.
 openers :: Example -> Array Finding

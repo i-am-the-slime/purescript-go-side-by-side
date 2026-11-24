@@ -1,7 +1,8 @@
 #!/usr/bin/env gogogo
 -- | Puts the examples of several extractions into one data.json, each with the Go written by hand
 -- | for it, if any: the .go files in <hand dir>/<example>/, main.go first, then those in
--- | <idiomatic hand dir>/<example>/ as idiomatic/<file>.
+-- | <idiomatic hand dir>/<example>/ as idiomatic/<file>. Either may be several directories
+-- | separated by colons, looked in in turn.
 -- |
 -- |   gogogo scripts/combine.purs <data.json> <hand dir> <idiomatic hand dir> <extracted.json>...
 module Combine where
@@ -42,12 +43,13 @@ type HandWritten = { file :: String, text :: String }
 -- | The Go that runs the example's algorithm, then any idiomatic Go, filed under idiomatic/.
 withHandWrittenGo :: forall r. { handDirectory :: FilePath, idiomaticDirectory :: FilePath } -> Example -> Om r () Example
 withHandWrittenGo { handDirectory, idiomaticDirectory } example = do
-  sameAlgorithm <- handWritten (handDirectory / nameOf example)
-  idiomatic <- handWritten (idiomaticDirectory / nameOf example)
+  sameAlgorithm <- firstHandWritten handDirectory
+  idiomatic <- firstHandWritten idiomaticDirectory
   pure (Object.insert "hand" (writeImpl (sameAlgorithm <> (underIdiomatic <$> idiomatic))) example)
   where
   nameOf = fromMaybe "" <<< (read_ @String <=< Object.lookup "name")
   underIdiomatic written = written { file = "idiomatic/" <> written.file }
+  firstHandWritten directories = fromMaybe [] <<< Array.find (not Array.null) <$> for (String.split (Pattern ":") directories) \directory -> handWritten (directory / nameOf example)
 
 hasHandWrittenGo :: Example -> Boolean
 hasHandWrittenGo example = case read_ =<< Object.lookup "hand" example of
