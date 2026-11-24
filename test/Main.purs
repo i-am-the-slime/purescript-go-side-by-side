@@ -2,7 +2,7 @@ module Test.Main where
 
 import Prelude
 
-import Data.Maybe (Maybe(..), isNothing)
+import Data.Maybe (Maybe(..), isJust, isNothing)
 import Data.Tuple.Nested ((/\))
 import Data.Newtype (un)
 import Effect (Effect)
@@ -56,8 +56,12 @@ benchmarksSpec = describe "Benchmarks" do
       `shouldEqual` 3
 
   it "has numbers for every real program" do
-    (Array.length <<< Array.fromFoldable <<< showcaseFor <$> [ "BookShelf", "Invoice", "Expenses", "NQueens" ])
-      `shouldEqual` [ 1, 1, 1, 0 ]
+    (Array.length <<< Array.fromFoldable <<< showcaseFor <$> [ "BookShelf", "Invoice", "Expenses", "Todo", "NQueens" ])
+      `shouldEqual` [ 1, 1, 1, 1, 0 ]
+
+  it "races the programs where speed is the point, and lists what each compiler checks where it isn't" do
+    (showcaseFor <$> [ "Expenses", "Todo" ] <#> map \showcase -> Array.null showcase.runs /\ isJust showcase.checks)
+      `shouldEqual` [ Just (false /\ false), Just (true /\ true) ]
 
   it "gives a real program's speed as a share of hand-written Go's, whatever it counts" do
     percentOfHandGoIn Seconds { input: "", iris: 0.02, handGo: 0.03 } `shouldEqual` 150

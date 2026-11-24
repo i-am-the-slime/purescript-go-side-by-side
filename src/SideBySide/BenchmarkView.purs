@@ -89,10 +89,9 @@ benchmarkPanel example timing = H.section { className: "bench", "aria-label": "B
 -- | How much code a real program takes in PureScript, in the Go Iris writes for it and in Go
 -- | written by hand, and how fast the two Gos run.
 showcasePanel :: Example -> Showcase -> JSX
-showcasePanel example showcase = H.section { className: "bench", "aria-label": "Real program" }
-  [ H.div { className: "speed" } (showcase.runs >>= speed)
-  , H.div { className: "bars", role: "list", "aria-label": barsLabel } (showcase.runs >>= bars)
-  , H.div { className: "size" }
+showcasePanel example showcase = H.section { className: "bench", "aria-label": "Real program" } $
+  speedsOrChecks <>
+  [ H.div { className: "size" }
       [ H.span { className: "caption" } "Lines of code"
       , H.span {} [ H.b {} (show (codeLines example.purs)), text " PureScript" ]
       , H.span {} [ H.b {} (show (sum (codeLines <<< _.text <$> example.hand))), text " Go by hand" ]
@@ -101,6 +100,23 @@ showcasePanel example showcase = H.section { className: "bench", "aria-label": "
   , H.p { className: "note" } [ H.span {} showcase.note ]
   ]
   where
+  speedsOrChecks = case showcase.checks of
+    Just checks -> [ compilerChecks checks ]
+    Nothing ->
+      [ H.div { className: "speed" } (showcase.runs >>= speed)
+      , H.div { className: "bars", role: "list", "aria-label": barsLabel } (showcase.runs >>= bars)
+      ]
+
+  compilerChecks { go, pureScript } = H.div { className: "checks" }
+    [ checkList "What Go's compiler checks" go
+    , checkList "What PureScript's compiler checks" pureScript
+    ]
+
+  checkList caption items = H.div {}
+    [ H.span { className: "caption" } caption
+    , H.ul {} (items <#> \item -> H.li {} item)
+    ]
+
   speed run = do
     let percent = percentOfHandGoIn showcase.measure run
     [ H.strong {} (show percent <> "%"), H.span {} ("of Go's speed, " <> run.input) ]

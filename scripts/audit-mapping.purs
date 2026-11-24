@@ -90,7 +90,7 @@ exceptions =
     }
   , { example: "Threads2"
     , rule: "opener"
-    , go: pattern """^(Go_IO_Internal_ffi\.BothUnitImpl\(func\(\) \{|\}, func\(\) \{)$"""
+    , go: pattern """^((Go_IO_Internal_ffi|internal)\.BothUnitImpl\(func\(\) \{|\}, func\(\) \{)$"""
     , reason: "concurrently_'s two actions are written on their own lines; the call that passes them stays on concurrently_"
     }
   , { example: "Quicksort"
@@ -100,7 +100,7 @@ exceptions =
     }
   , { example: "Routes"
     , rule: "opener"
-    , go: pattern """^(Ex_Routes_ffi\.Serve\(Ex_Routes_ffi\.Route\{|\}, Done: func)"""
+    , go: pattern """^((Ex_Routes_ffi|routes)\.Serve\((Ex_Routes_ffi|routes)\.Route\{|\}, Done: func)"""
     , reason: "a record of callbacks stays on the call that passes it; each callback's body goes to its lambda"
     }
   , { example: "Sink"
@@ -178,18 +178,33 @@ exceptions =
         }
       , { example: "Invoice"
         , rule: "unmapped-go"
-        , go: pattern """^(func invoiceForJoin\w*\(.*|for \{|switch step \{|case shared\.InvoiceForJoinRetryStep:|default: // shared\.InvoiceForJoinAttemptStep|var writer Yoga_Protobuf_Writer_ffi\.Writer|return invoiceForJoinRetryOrInvoiceForJoinAttempt\(.*)$"""
+        , go: pattern """^(func invoiceForJoin\w*\(.*|for \{|switch step \{|case shared\.InvoiceForJoinRetryStep:|default: // shared\.InvoiceForJoinAttemptStep|var writer2? (Yoga_Protobuf_Writer_ffi|writer)\.Writer|return invoiceForJoinRetryOrInvoiceForJoinAttempt\(.*)$"""
         , reason: "Yoga.Protobuf.Writer's encodeWith, its retry loop specialised for the invoice: library code, no line of the example"
         }
       , { example: "Expenses"
         , rule: "opener"
-        , go: pattern """^(for _, (row|x2) := range (array|b) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int32\{4, 2, 2\}\) && every \{|return func\(amount int32\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{)$"""
+        , go: pattern """^(for _, (row|x2) := range (array|b|expenses) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int32\{4, 2, 2\}\) && every \{|return func\(amount int32\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{)$"""
         , reason: "traverse's and maximumBy's loops are inlined into the code that calls them, and V's apply checks both sides of `ado` on the line of the `atLine case`"
         }
       , { example: "Expenses"
         , rule: "unmapped-go"
         , go: pattern """^(func reportColumn\(text string\) string \{|return string\(appendReportColumn\(nil, text\)\))$"""
         , reason: "the string-building copy of a where helper is called through a wrapper Iris writes without a line"
+        }
+      , { example: "Todo"
+        , rule: "opener"
+        , go: pattern """^hooks\.UseKey\(\[\]key\.KeyCode\{.*\}, appWhile(Browsing|Adding)\(mode, hooks\.ActionUnit\{Action: func\(\w+ hooks\.Env\) \{$"""
+        , reason: "Iris puts a useKey that comes after another useKey's multi-line action on the line of `app = component \\_ -> do` instead of its own; the action's body has its own lines"
+        }
+      , { example: "Todo"
+        , rule: "opener"
+        , go: pattern """^if props2?\.Selected \{$"""
+        , reason: "the `if` of the where helper `pointer`, inlined into the render; its branches carry pointer's line"
+        }
+      , { example: "Todo"
+        , rule: "unmapped-go"
+        , go: pattern """^(type Self struct \{|Emit +func\(TodoItemMessage\) hooks\.ActionUnit|Props +hooks\.ActionProps)$"""
+        , reason: "Bubbletea.Hooks' Self record at the row's props and message type: a struct of the library's type synonym, which Iris writes without a line"
         }
       ]
   where

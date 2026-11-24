@@ -58,6 +58,7 @@ chapters =
         [ e "BookShelf" "An HTTP API"
         , e "Invoice" "Protobuf in, protobuf out"
         , e "Expenses" "A CSV report"
+        , e "Todo" "A terminal UI with Bubble Tea"
         ]
     }
   , { title: "The basics"

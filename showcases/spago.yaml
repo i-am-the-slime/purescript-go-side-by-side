@@ -2,6 +2,8 @@ package:
   name: side-by-side-showcases
   dependencies:
     - arrays: ">=7.3.1 <8.0.0"
+    - bubbles: "*"
+    - bubbletea: "*"
     - console: ">=6.1.1 <7.0.0"
     - effect: ">=4.0.1 <5.0.0"
     - either: ">=6.1.1 <7.0.0"
@@ -11,6 +13,7 @@ package:
     - go-os: "*"
     - int64: ">=3.0.2 <4.0.0"
     - integers: ">=6.0.2 <7.0.0"
+    - lipgloss: "*"
     - maybe: ">=6.0.1 <7.0.0"
     - newtype: ">=5.0.1 <6.0.0"
     - ordered-collections: ">=3.3.0 <4.0.0"
@@ -39,9 +42,13 @@ workspace:
       ref: 353775e4356f0146917c3b0ace5a99d489009190
       subdir: packages/go-http
     go-io:
-      git: https://github.com/i-am-the-slime/purescript-go.git
-      ref: 353775e4356f0146917c3b0ace5a99d489009190
-      subdir: packages/go-io
+      path: /Users/mark/Developer/purescript-go-ws-readable/packages/go-io
+    bubbletea:
+      path: /Users/mark/Developer/purescript-bubbletea-ws-io
+    bubbles:
+      path: /Users/mark/Developer/purescript-bubbles-ws-io
+    lipgloss:
+      path: /Users/mark/Developer/purescript-lipgloss
     go-os:
       git: https://github.com/i-am-the-slime/purescript-go.git
       ref: 353775e4356f0146917c3b0ace5a99d489009190

@@ -9,6 +9,12 @@
               "arrays": ">=7.3.1 <8.0.0"
             },
             {
+              "bubbles": "*"
+            },
+            {
+              "bubbletea": "*"
+            },
+            {
               "console": ">=6.1.1 <7.0.0"
             },
             {
@@ -34,6 +40,9 @@
             },
             {
               "integers": ">=6.0.2 <7.0.0"
+            },
+            {
+              "lipgloss": "*"
             },
             {
               "maybe": ">=6.0.1 <7.0.0"
@@ -82,6 +91,12 @@
       }
     },
     "extra_packages": {
+      "bubbles": {
+        "path": "/Users/mark/Developer/purescript-bubbles-ws-io"
+      },
+      "bubbletea": {
+        "path": "/Users/mark/Developer/purescript-bubbletea-ws-io"
+      },
       "go-bytes": {
         "git": "https://github.com/i-am-the-slime/purescript-go.git",
         "ref": "353775e4356f0146917c3b0ace5a99d489009190",
@@ -93,14 +108,15 @@
         "subdir": "packages/go-http"
       },
       "go-io": {
-        "git": "https://github.com/i-am-the-slime/purescript-go.git",
-        "ref": "353775e4356f0146917c3b0ace5a99d489009190",
-        "subdir": "packages/go-io"
+        "path": "/Users/mark/Developer/purescript-go-ws-readable/packages/go-io"
       },
       "go-os": {
         "git": "https://github.com/i-am-the-slime/purescript-go.git",
         "ref": "353775e4356f0146917c3b0ace5a99d489009190",
         "subdir": "packages/go-os"
+      },
+      "lipgloss": {
+        "path": "/Users/mark/Developer/purescript-lipgloss"
       },
       "yoga-go-http-om": {
         "path": "/Users/mark/Developer/yoga-go-http-om-ws-showcase"
@@ -202,6 +218,41 @@
         "either",
         "newtype",
         "prelude",
+        "tuples"
+      ]
+    },
+    "bubbles": {
+      "type": "local",
+      "path": "/Users/mark/Developer/purescript-bubbles-ws-io",
+      "dependencies": [
+        "arrays",
+        "bubbletea",
+        "datetime",
+        "lipgloss",
+        "maybe",
+        "newtype",
+        "prelude",
+        "tuples"
+      ]
+    },
+    "bubbletea": {
+      "type": "local",
+      "path": "/Users/mark/Developer/purescript-bubbletea-ws-io",
+      "dependencies": [
+        "arrays",
+        "datetime",
+        "effect",
+        "either",
+        "exceptions",
+        "foldable-traversable",
+        "go-io",
+        "integers",
+        "lipgloss",
+        "maybe",
+        "newtype",
+        "prelude",
+        "strings",
+        "transformers",
         "tuples"
       ]
     },
@@ -482,13 +533,12 @@
       ]
     },
     "go-io": {
-      "type": "git",
-      "url": "https://github.com/i-am-the-slime/purescript-go.git",
-      "rev": "353775e4356f0146917c3b0ace5a99d489009190",
-      "subdir": "packages/go-io",
+      "type": "local",
+      "path": "/Users/mark/Developer/purescript-go-ws-readable/packages/go-io",
       "dependencies": [
         "aff",
         "arrays",
+        "console",
         "control",
         "datetime",
         "effect",
@@ -648,6 +698,17 @@
         "foldable-traversable",
         "invariant",
         "prelude"
+      ]
+    },
+    "lipgloss": {
+      "type": "local",
+      "path": "/Users/mark/Developer/purescript-lipgloss",
+      "dependencies": [
+        "arrays",
+        "foldable-traversable",
+        "newtype",
+        "prelude",
+        "strings"
       ]
     },
     "lists": {
