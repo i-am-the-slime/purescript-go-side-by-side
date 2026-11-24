@@ -165,6 +165,7 @@ exceptions =
     }
   ]
     <> (realProgram <$> [ "Invoice", "Expenses" ])
+    <> (valueAndErrorBind <$> [ "Json", "Labels", "Layouts" ])
     <>
       [ { example: "BookShelf"
         , rule: "opener"
@@ -211,8 +212,15 @@ exceptions =
   realProgram example =
     { example
     , rule: "unmapped-go"
-    , go: pattern """^(type \w+ struct \{|const \(|[A-Z]\w* +[\w\[\]\.\*\(\) ]+|\w+ = iota|\w+(Left|Right)|Right struct\{\}|var No\w+ = \w+\{Tag: maybe\.TagNothing\}|func (Left|Right|Just)\w+\(.*|return (Either|Maybe)\w+\{Tag: .*)$"""
-    , reason: "the structs of the program's records and of Either and Maybe at its types, and their constructors: Iris writes them without a line"
+    , go: pattern """^(type \w+ struct \{|const \(|[A-Z]\w* +[\w\[\]\.\*\(\) ]+|\w+ = iota|\w+(Left|Right)|Right struct\{\}|var No\w+ = \w+\{Tag: maybe\.TagNothing\}|func (Left|Right|Just)\w*\(.*|return (Either|Maybe)\w+\{Tag: .*|func Either\w+FromResults\(.*|if err != nil \{|return (Left|Right)\w*\(.*)$"""
+    , reason: "the structs of the program's records and of Either and Maybe at its types, their constructors, and the helper that turns a (value, err) result back into an Either: Iris writes them without a line"
+    }
+
+  valueAndErrorBind example =
+    { example
+    , rule: "opener"
+    , go: pattern """^if err != nil \{$"""
+    , reason: "a case on an Either result is Go's `value, err := …; if err != nil`: the test is the `case`, its body the `Left` branch"
     }
 
 -- | Block openers whose whole body maps to one PureScript line that isn't the opener's.
