@@ -602,7 +602,7 @@
     "extra_packages": {
       "arrays-indexed": {
         "git": "https://github.com/rowtype-yoga/purescript-arrays-indexed.git",
-        "ref": "v0.1.0"
+        "ref": "v0.2.0"
       }
     }
   },
@@ -631,7 +631,7 @@
     "arrays-indexed": {
       "type": "git",
       "url": "https://github.com/rowtype-yoga/purescript-arrays-indexed.git",
-      "rev": "4c4998441726cfbea4b780b2118175297ab0087c",
+      "rev": "a595420e9be5648c29e4885fd89e75e623beb42b",
       "dependencies": [
         "arrays",
         "foldable-traversable",
