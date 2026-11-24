@@ -90,7 +90,7 @@ exceptions =
     }
   , { example: "Sink"
     , rule: "opener"
-    , go: pattern """^(if i < 1 \{|\} else if i > 100 \{)$"""
+    , go: pattern """^if i < 1 \|\| i > 100 \{$"""
     , reason: "the branch is the `problem` of a let on another line, inlined; the `if` is the guard's own line"
     }
   , { example: "Poly"
@@ -100,7 +100,7 @@ exceptions =
     }
   , { example: "Apply"
     , rule: "opener"
-    , go: pattern """^if prim\.IntModPositive\(i, 3\) == 0 \{$"""
+    , go: pattern """^if i%3 == 0 \{$"""
     , reason: "the append of a fused pipeline stays on the pipeline's first line; the mapped value carries a span to its `map` stage"
     }
   , { example: "NQueens"
@@ -115,23 +115,13 @@ exceptions =
     }
   , { example: "Arrays"
     , rule: "opener"
-    , go: pattern """^if 1 < int32\(len\(more\)\) \{$"""
+    , go: pattern """^if len\(more\) > 1 \{$"""
     , reason: "case of `more !! 1`: the bounds test is the index itself, on the case's line"
     }
   , { example: "MaybeEither"
     , rule: "opener"
     , go: pattern """^(case 0:|default:)$"""
     , reason: "case of `safeDiv 10 n`: the switch tests safeDiv's own clauses, the bodies are the outer alternatives"
-    }
-  , { example: "MaybeEither"
-    , rule: "opener"
-    , go: pattern """^if found != maybe\.NoInt \{$"""
-    , reason: "case of `firstEven …`: the test is `find`'s own pattern, in Data.Array, so it stays on the case"
-    }
-  , { example: "MaybeInt"
-    , rule: "opener"
-    , go: pattern """^if found != maybe\.NoInt \{$"""
-    , reason: "case of `firstEven …`: the test is `find`'s own pattern, in Data.Array, so it stays on the code around it"
     }
   , { example: "Poly2"
     , rule: "opener"
@@ -155,7 +145,7 @@ exceptions =
     }
   , { example: "Classes"
     , rule: "unmapped-go"
-    , go: pattern """^(func eqCardConsIntConsSuitNil|scrutinee2? := eqCardConsIntConsSuitNilGet2|tail := scrutinee ==|return eqCardConsIntConsSuitNilGet|func eqCardConsIntConsSuitNilGet2?\(card Card\)|return card\.(Rank|Suit)$)"""
+    , go: pattern """^(func eqCardConsIntConsSuitNil|scrutinee2? := eqCardConsIntConsSuitNilGet2|tail := scrutinee ==|return eqCardConsIntConsSuitNilGet|func eqCardConsIntConsSuitNilGet2?\(card Card\)|return card\.(Rank|Suit)$|return ra == rb$)"""
     , reason: "Eq for a record is built from Data.Eq's instances for its fields; no line of the example writes it"
     }
   ]
