@@ -110,6 +110,10 @@ chapters =
         , e "Deriv" "Symbolic derivatives"
         , e "CFold" "Constant folding"
         , e "Quicksort" "Quicksort in ST"
+        , e "SumReadings" "SIMD: a sum"
+        , e "DotProduct" "SIMD: a dot product"
+        , e "PricesWithTax" "SIMD: map and sum"
+        , e "HighestAndLowest" "SIMD: highest and lowest Int"
         ]
     }
   ]

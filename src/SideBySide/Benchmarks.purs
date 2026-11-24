@@ -6,6 +6,7 @@ module SideBySide.Benchmarks
   , measured
   , timingFor
   , percentOfHandGo
+  , percentOfIdiomaticGo
   , codeLines
   , HttpRun
   , httpRuns
@@ -22,8 +23,18 @@ import Data.Maybe (Maybe(..), isJust)
 import Data.String (Pattern(..))
 import Data.String as String
 
--- | Wall-clock seconds, median of a few hyperfine runs, for one example's program.
-type Timing = { example :: String, input :: String, iris :: Number, handGo :: Number, others :: Array Runner, note :: Maybe String }
+-- | Wall-clock seconds, median of a few hyperfine runs, for one example's program. `handGo` runs
+-- | the same algorithm as the PureScript; `idiomaticGo`, if any, is how a Go programmer would
+-- | write it instead. Without one, the same-algorithm Go is already that.
+type Timing =
+  { example :: String
+  , input :: String
+  , iris :: Number
+  , handGo :: Number
+  , idiomaticGo :: Maybe Number
+  , others :: Array Runner
+  , note :: Maybe String
+  }
 
 -- | Another language's version of the same benchmark, for reference.
 type Runner = { name :: String, seconds :: Number }
@@ -44,16 +55,23 @@ measured =
       ]
   }
   where
-  timing example input iris handGo others note = { example, input, iris, handGo, others, note }
+  timing example input iris handGo others note = { example, input, iris, handGo, idiomaticGo: Nothing, others, note }
   roc seconds = { name: "Roc", seconds }
   koka seconds = { name: "Koka", seconds }
 
 timingFor :: String -> Maybe Timing
 timingFor name = Array.find (\timing -> timing.example == name) measured.timings
 
--- | Iris's speed as a share of hand-written Go's: 100 is as fast, 200 twice as fast.
+-- | Iris's speed as a share of hand-written Go's, same algorithm: 100 is as fast, 200 twice as fast.
 percentOfHandGo :: Timing -> Int
-percentOfHandGo timing = Int.round (100.0 * timing.handGo / timing.iris)
+percentOfHandGo timing = percentOf timing.handGo timing
+
+-- | Iris's speed as a share of idiomatic Go's, when there is idiomatic Go of its own.
+percentOfIdiomaticGo :: Timing -> Maybe Int
+percentOfIdiomaticGo timing = (_ `percentOf` timing) <$> timing.idiomaticGo
+
+percentOf :: Number -> Timing -> Int
+percentOf goSeconds timing = Int.round (100.0 * goSeconds / timing.iris)
 
 -- | Lines with code on them: not blank, not a comment, not the module or package line, and not
 -- | an import.

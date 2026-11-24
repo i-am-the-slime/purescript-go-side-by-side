@@ -66,7 +66,8 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; min-wi
 .verdict { font-weight: 600; color: var(--tok-str) !important; }
 .verdict.slower { color: var(--tok-num) !important; }
 .bench .bars { display: grid; gap: 3px; min-width: 0; }
-.bench .run { display: grid; grid-template-columns: 84px minmax(0, 1fr) 58px; gap: 8px; align-items: center; font-size: 12px; }
+.bench .speed strong ~ strong { margin-top: 8px; font-size: 22px; }
+.bench .run { display: grid; grid-template-columns: 122px minmax(0, 1fr) 58px; gap: 8px; align-items: center; font-size: 12px; }
 .bench .run .name { color: var(--muted); white-space: nowrap; }
 .bench .run.iris .name, .bench .run.go .name { color: var(--ink); font-weight: 500; }
 .bench .track { height: 8px; }

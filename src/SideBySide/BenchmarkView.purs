@@ -11,10 +11,13 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (maximum, sum)
 import Data.Int as Int
-import Data.Maybe (fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust)
+import Data.String (Pattern(..))
+import Data.String as String
 import Data.String.CodeUnits as CodeUnits
+import Data.Tuple.Nested ((/\))
 import React.Basic.Hooks (JSX)
-import SideBySide.Benchmarks (HttpRun, ProtobufRun, Timing, codeLines, httpRuns, measured, percentOfHandGo, protobufRuns)
+import SideBySide.Benchmarks (HttpRun, ProtobufRun, Timing, codeLines, httpRuns, measured, percentOfHandGo, percentOfIdiomaticGo, protobufRuns)
 import SideBySide.Example (Example)
 import Yoga.React.DOM (text)
 import Yoga.React.DOM.HTML as H
@@ -24,37 +27,55 @@ import Yoga.React.DOM.Internal (css)
 -- | each side took.
 benchmarkPanel :: Example -> Timing -> JSX
 benchmarkPanel example timing = H.section { className: "bench", "aria-label": "Benchmark" }
-  [ H.div { className: "speed" }
-      [ H.strong {} (show percent <> "%")
-      , H.span {} "of hand-written Go's speed"
-      , H.span { className: verdictClass } verdict
-      ]
+  [ H.div { className: "speed" } (speeds >>= speed)
   , H.div { className: "bars", role: "list", "aria-label": "Run time, " <> timing.input <> ", shorter is faster" }
       (bar <$> runs)
   , H.div { className: "size" }
-      [ H.span { className: "caption" } "Lines of code"
-      , H.span {} [ H.b {} (show (codeLines example.purs)), text " PureScript" ]
-      , H.span {} [ H.b {} (show (sum (codeLines <<< _.text <$> example.hand))), text " Go by hand" ]
-      ]
+      ( [ H.span { className: "caption" } "Lines of code"
+        , H.span {} [ H.b {} (show (codeLines example.purs)), text " PureScript" ]
+        , goLines sameAlgorithmLabel sameAlgorithmFiles
+        ] <> (if Array.null idiomaticFiles then [] else [ goLines "Go, idiomatic" idiomaticFiles ])
+      )
   , H.p { className: "note" }
       [ H.span {} (timing.input <> ". " <> fromMaybe "" timing.note)
       , H.span { className: "machine" } measured.machine
       ]
   ]
   where
-  percent = percentOfHandGo timing
+  speeds = case percentOfIdiomaticGo timing of
+    Just idiomatic -> [ percentOfHandGo timing /\ "of Go's speed, same algorithm", idiomatic /\ "of idiomatic Go's" ]
+    Nothing -> [ percentOfHandGo timing /\ "of Go's speed, same algorithm, which is idiomatic Go here" ]
 
-  verdict
+  speed (percent /\ against) =
+    [ H.strong {} (show percent <> "%")
+    , H.span {} against
+    , H.span { className: verdictClass percent } (verdict percent)
+    ]
+
+  verdict percent
     | percent > 105 = "faster"
     | percent < 95 = "slower"
     | otherwise = "about the same"
 
-  verdictClass = if percent < 95 then "verdict slower" else "verdict"
+  verdictClass percent = if percent < 95 then "verdict slower" else "verdict"
+
+  sameAlgorithmFiles = Array.filter (not isIdiomatic) example.hand
+  idiomaticFiles = Array.filter isIdiomatic example.hand
+  isIdiomatic file = isJust (String.stripPrefix (Pattern idiomaticDirectory) file.file)
+
+  sameAlgorithmLabel = if Array.null idiomaticFiles then "Go by hand" else "Go, same algorithm"
+
+  goLines label files = H.span {} [ H.b {} (show (sum (codeLines <<< _.text <$> files))), text (" " <> label) ]
+
+  -- combine.purs files the idiomatic Go under this name.
+  idiomaticDirectory = "idiomatic/"
 
   runs =
     [ { name: "Iris → Go", seconds: timing.iris, kind: "iris" }
-    , { name: "Go by hand", seconds: timing.handGo, kind: "go" }
-    ] <> (timing.others <#> \other -> { name: other.name, seconds: other.seconds, kind: "other" })
+    , { name: sameAlgorithmLabel, seconds: timing.handGo, kind: "go" }
+    ]
+      <> (Array.fromFoldable timing.idiomaticGo <#> \idiomatic -> { name: "Go, idiomatic", seconds: idiomatic, kind: "go" })
+      <> (timing.others <#> \other -> { name: other.name, seconds: other.seconds, kind: "other" })
 
   longest = fromMaybe 1.0 (maximum (_.seconds <$> runs))
 

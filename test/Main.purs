@@ -8,7 +8,7 @@ import Data.Newtype (un)
 import Effect (Effect)
 import Data.Array as Array
 import SideBySide.BenchmarkView (seconds, thousands)
-import SideBySide.Benchmarks (codeLines, percentOfHandGo, timingFor)
+import SideBySide.Benchmarks (codeLines, percentOfHandGo, percentOfIdiomaticGo, timingFor)
 import SideBySide.Example (Example, table)
 import SideBySide.Files (fileHolding, goFiles, toGlobal, toLocal)
 import SideBySide.Header (headerFolds)
@@ -39,9 +39,13 @@ benchmarksSpec = describe "Benchmarks" do
     percentOfHandGo (timing 0.5 1.0) `shouldEqual` 200
     percentOfHandGo (timing 1.0 0.72) `shouldEqual` 72
 
+  it "gives Iris's speed as a share of idiomatic Go's only where there is idiomatic Go" do
+    percentOfIdiomaticGo ((timing 0.5 1.0) { idiomaticGo = Just 0.25 }) `shouldEqual` Just 50
+    percentOfIdiomaticGo (timing 0.5 1.0) `shouldEqual` Nothing
+
   it "has numbers for every benchmark example and none for the others" do
-    (Array.length <<< Array.fromFoldable <<< timingFor <$> [ "NQueens", "RBTree", "RBTreeCk", "Deriv", "CFold", "Quicksort", "Prims" ])
-      `shouldEqual` [ 1, 1, 1, 1, 1, 1, 0 ]
+    (Array.length <<< Array.fromFoldable <<< timingFor <$> [ "NQueens", "RBTree", "RBTreeCk", "Deriv", "CFold", "Quicksort", "SumReadings", "DotProduct", "PricesWithTax", "HighestAndLowest", "Prims" ])
+      `shouldEqual` [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0 ]
 
   it "counts PureScript lines with code, leaving out the header, imports and comments" do
     codeLines "-- | Doc\nmodule Ex.A (main) where\n\nimport Prelude\nimport Effect (Effect)\n\nmain :: Effect Unit\nmain = pure unit\n"
@@ -57,7 +61,7 @@ benchmarksSpec = describe "Benchmarks" do
   it "puts commas between the thousands" do
     (thousands <$> [ 143.0, 10835.0, 132000.0, 1000000.0 ]) `shouldEqual` [ "143", "10,835", "132,000", "1,000,000" ]
   where
-  timing iris handGo = { example: "X", input: "", iris, handGo, others: [], note: Nothing }
+  timing iris handGo = { example: "X", input: "", iris, handGo, idiomaticGo: Nothing, others: [], note: Nothing }
 
 pairingSpec :: Spec Unit
 pairingSpec = describe "Pairing" do

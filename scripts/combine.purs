@@ -1,8 +1,9 @@
 #!/usr/bin/env gogogo
 -- | Puts the examples of several extractions into one data.json, each with the Go written by hand
--- | for it, if any: the .go files in <hand dir>/<example>/, main.go first.
+-- | for it, if any: the .go files in <hand dir>/<example>/, main.go first, then those in
+-- | <idiomatic hand dir>/<example>/ as idiomatic/<file>.
 -- |
--- |   gogogo scripts/combine.purs <data.json> <hand dir> <extracted.json>...
+-- |   gogogo scripts/combine.purs <data.json> <hand dir> <idiomatic hand dir> <extracted.json>...
 module Combine where
 
 import Script.Prelude
@@ -24,13 +25,13 @@ main :: Effect Unit
 main = run do
   given <- args # liftEffect
   case Array.uncons given of
-    Just { head: output, tail } | Just { head: handDirectory, tail: extracted } <- Array.uncons tail, not (Array.null extracted) -> do
+    Just { head: output, tail } | [ handDirectory, idiomaticDirectory ] <- Array.take 2 tail, extracted <- Array.drop 2 tail, not (Array.null extracted) -> do
       examples <- Array.concat <$> for extracted (readJSONFile @(Array Example))
-      combined <- for examples (withHandWrittenGo handDirectory)
+      combined <- for examples (withHandWrittenGo { handDirectory, idiomaticDirectory })
       write output (writeJSON combined)
       log (show (Array.length combined) <> " examples, " <> show (Array.length (Array.filter hasHandWrittenGo combined)) <> " with hand-written Go")
     _ -> do
-      logError "usage: combine.purs <data.json> <hand dir> <extracted.json>..."
+      logError "usage: combine.purs <data.json> <hand dir> <idiomatic hand dir> <extracted.json>..."
       exit 2 # liftEffect
 
 -- | An example as extract.purs wrote it, every field kept as it is.
@@ -38,12 +39,15 @@ type Example = Object Foreign
 
 type HandWritten = { file :: String, text :: String }
 
-withHandWrittenGo :: forall r. FilePath -> Example -> Om r () Example
-withHandWrittenGo handDirectory example = do
-  hand <- handWritten (handDirectory / nameOf example)
-  pure (Object.insert "hand" (writeImpl hand) example)
+-- | The Go that runs the example's algorithm, then any idiomatic Go, filed under idiomatic/.
+withHandWrittenGo :: forall r. { handDirectory :: FilePath, idiomaticDirectory :: FilePath } -> Example -> Om r () Example
+withHandWrittenGo { handDirectory, idiomaticDirectory } example = do
+  sameAlgorithm <- handWritten (handDirectory / nameOf example)
+  idiomatic <- handWritten (idiomaticDirectory / nameOf example)
+  pure (Object.insert "hand" (writeImpl (sameAlgorithm <> (underIdiomatic <$> idiomatic))) example)
   where
   nameOf = fromMaybe "" <<< (read_ @String <=< Object.lookup "name")
+  underIdiomatic written = written { file = "idiomatic/" <> written.file }
 
 hasHandWrittenGo :: Example -> Boolean
 hasHandWrittenGo example = case read_ =<< Object.lookup "hand" example of

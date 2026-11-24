@@ -55,4 +55,4 @@ extractAndCombine examples = do
   benchmarks <- (_ / "benchmarks") <$> (cwd # liftEffect)
   xPipe "gogogo" [ "scripts/extract.purs", examples, "dist/docs.json" ]
   xPipe "gogogo" [ "scripts/extract.purs", benchmarks, "dist/benchmarks.json" ]
-  xPipe "gogogo" [ "scripts/combine.purs", "dist/data.json", "benchmarks/hand", "dist/docs.json", "dist/benchmarks.json" ]
+  xPipe "gogogo" [ "scripts/combine.purs", "dist/data.json", "benchmarks/hand", "benchmarks/hand-idiomatic", "dist/docs.json", "dist/benchmarks.json" ]
