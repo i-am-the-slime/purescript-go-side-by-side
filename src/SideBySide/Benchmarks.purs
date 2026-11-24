@@ -44,18 +44,23 @@ type Measured = { machine :: String, timings :: Array Timing }
 -- | The Perceus benchmarks (Koka's and Roc's), ported to PureScript and to plain Go.
 measured :: Measured
 measured =
-  { machine: "Median of 7 hyperfine runs on Mark's Mac, Iris 0.1.17-go.3 with iris-go v0.4.0, Go 1.27.4 with GOEXPERIMENT=simd, 2026-11-23, with the machine busy (load average 5 to 8). Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
+  { machine: "Median of 7 rounds on Mark's Mac, 2026-11-24; each round runs Iris's program, the same-algorithm Go and the idiomatic Go once, back to back. Iris 0.1.17-go.3 (preview build), Go 1.27.4 with GOEXPERIMENT=simd. Load average 1.9 before the run and 7.3 after it, mostly from the same-algorithm RBTree Go, whose garbage collector keeps six cores busy. \"Same algorithm\" is Koka's and Roc's Perceus benchmark ported to plain Go; Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
   , timings:
-      [ timing "NQueens" "n = 13" 0.471 0.448 [ roc 1.47, koka 0.38 ] (Just "Both sides copy a placement to add a queen, and both stop checking at the first queen that attacks.")
-      , timing "RBTree" "4.2 M inserts" 0.358 2.19 [ roc 0.75, koka 0.28 ] (Just "Hand Go allocates a new node at every step and spends most of its time collecting garbage (14 s of CPU for 2.2 s on the clock); the tree Iris builds is never shared, so it updates its nodes in place.")
-      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.03 2.16 [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so Iris copies them instead of updating them in place, as hand Go does at every step. Keeping the trees takes an array, which Iris appends to in place.")
-      , timing "Deriv" "10 derivatives" 0.800 0.694 [ roc 1.12, koka 0.33 ] Nothing
-      , timing "CFold" "depth 20" 0.152 0.278 [ roc 0.094, koka 0.051 ] Nothing
-      , timing "Quicksort" "1 M numbers" 0.054 0.099 [ { name: "Roc RC1", seconds: 0.070 } ] Nothing
+      [ timing "NQueens" "n = 13" 0.397 0.436 (Just 0.323) [ roc 1.47, koka 0.38 ] (Just "With the same algorithm both sides copy a placement to add a queen and stop checking at the first queen that attacks; Iris is a little faster. Idiomatic Go backtracks in one slice and allocates nothing, and beats Iris.")
+      , timing "RBTree" "4.2 M inserts" 0.317 2.21 (Just 0.173) [ roc 0.75, koka 0.28 ] (Just "The same-algorithm Go builds a new path of nodes at every insert and spends most of its time collecting garbage; the tree Iris builds is never shared, so Iris updates its nodes in place. A Go programmer would write a mutable tree with parent pointers in the first place, and that is almost twice as fast as Iris.")
+      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.64 2.18 Nothing [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so Iris copies them instead of updating them in place. To keep old versions of a tree, Go needs a persistent tree like this one too: copying a mutable tree at every checkpoint would take quadratic time, so the same-algorithm Go is the idiomatic Go here.")
+      , timing "Deriv" "10 derivatives" 0.727 0.712 Nothing [ roc 1.12, koka 0.33 ] (Just "Derivatives share subexpressions, so Go keeps the expression nodes immutable too: the same-algorithm Go is the idiomatic Go here. The two are about as fast.")
+      , timing "CFold" "depth 20" 0.141 0.293 (Just 0.103) [ roc 0.094, koka 0.051 ] (Just "The same-algorithm Go allocates a node for every rewrite and is half as fast as Iris. Idiomatic Go relinks and overwrites the nodes in place and is faster than Iris.")
+      , timing "Quicksort" "1 M numbers" 0.062 0.099 (Just 0.040) [ { name: "Roc RC1", seconds: 0.070 } ] (Just "The same-algorithm Go is Roc's Lomuto quicksort with a comparison function, and Iris beats it. Idiomatic Go calls slices.Sort, a pattern-defeating quicksort, and is faster than Iris.")
+      , timing "SumReadings" "10,000 numbers, summed 100,000 times" 0.076 0.550 Nothing [] (Just simdNote)
+      , timing "DotProduct" "10,000 pairs, 100,000 times" 0.153 0.780 Nothing [] (Just simdNote)
+      , timing "PricesWithTax" "10,000 prices, 100,000 tax rates" 0.103 0.761 Nothing [] (Just simdNote)
+      , timing "HighestAndLowest" "10,000 Ints, 100,000 times" 0.074 0.473 Nothing [] (Just (simdNote <> " PureScript's Int is 32 bits, so a vector holds four of them; the Go uses int, as Go programmers do."))
       ]
   }
   where
-  timing example input iris handGo others note = { example, input, iris, handGo, idiomaticGo: Nothing, others, note }
+  timing example input iris handGo idiomaticGo others note = { example, input, iris, handGo, idiomaticGo, others, note }
+  simdNote = "Iris runs the fold on NEON vectors, several lanes and four accumulators at a time (foldLanes in main_neon.go). Go's compiler doesn't vectorize, so the plain loop a Go programmer writes handles one element at a time, waiting for each addition. The arrays are built from the command line's size, so they exist when the fold runs."
   roc seconds = { name: "Roc", seconds }
   koka seconds = { name: "Koka", seconds }
 
