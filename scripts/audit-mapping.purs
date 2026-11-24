@@ -83,6 +83,21 @@ exceptions =
     , go: pattern """^(for _, rule := range \[\]shared\.Rule\{\{Name: "positive"|\}\}, \{Name: "(small|even)"|\}\}\} \{$)"""
     , reason: "the array of records written in `rules` is spread over the lines of the for_ that loops over it; each function literal's body goes to its lambda"
     }
+  , { example: "Closures"
+    , rule: "opener"
+    , go: pattern """^(rules := \[\]shared\.Rule\{\{Name: "positive"|for _, rule := range rules \{$)"""
+    , reason: "the literal `rules limit` builds is hoisted out of both loops; its records go to `rules`, and the loops have no line of their own after it, so the inner one takes the literal's last"
+    }
+  , { example: "Threads2"
+    , rule: "opener"
+    , go: pattern """^(Go_IO_Internal_ffi\.BothUnitImpl\(func\(\) \{|\}, func\(\) \{)$"""
+    , reason: "concurrently_'s two actions are written on their own lines; the call that passes them stays on concurrently_"
+    }
+  , { example: "Quicksort"
+    , rule: "opener"
+    , go: pattern """^for \{$"""
+    , reason: "the scan loop is `partition`'s helper inlined at the Go level, which keeps the caller's lines rather than carrying the helper's"
+    }
   , { example: "Routes"
     , rule: "opener"
     , go: pattern """^(Ex_Routes_ffi\.Serve\(Ex_Routes_ffi\.Route\{|\}, Done: func)"""
@@ -95,7 +110,7 @@ exceptions =
     }
   , { example: "Poly"
     , rule: "opener"
-    , go: pattern """^(if|\} else if) prim\.CompareString\(x, "w[24]"\) [<>] 0 \{$"""
+    , go: pattern """^(if|\} else if) x [<>] "w[24]" \{$"""
     , reason: "the branch returns `low` or `high`, which the call on line 19 passes in"
     }
   , { example: "Apply"
@@ -125,7 +140,7 @@ exceptions =
     }
   , { example: "Poly2"
     , rule: "opener"
-    , go: pattern """^if (4 [<=]=? i|prim\.CompareString\("w9", s\) < 0|"w9" == s) \{$"""
+    , go: pattern """^if (4 [<=]=? i|"w9" < s|"w9" == s) \{$"""
     , reason: "case of `compare wanted (elementAt middle)`: the comparison is `compare`'s own, so it stays on the case"
     }
   , { example: "RBTree"
