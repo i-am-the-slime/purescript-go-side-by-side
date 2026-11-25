@@ -138,6 +138,11 @@ exceptions =
     , go: pattern """^if newKey (<|==) key2? \{$"""
     , reason: "case of `compare newKey key`: the comparison is `compare`'s own, so it stays on the case"
     }
+  , { example: "RBTreeCk"
+    , rule: "opener"
+    , go: pattern """^if index >= 0 \{$"""
+    , reason: "case of `Array.last (keptVersions 5 count)`: the bounds test is the index itself, on the case's line"
+    }
   , { example: "CFold"
     , rule: "opener"
     , go: pattern """^if depth == 0 \{$"""
@@ -150,7 +155,7 @@ exceptions =
     }
   , { example: "Classes"
     , rule: "unmapped-go"
-    , go: pattern """^(func eqCardConsIntConsSuitNil|scrutinee2? := eqCardConsIntConsSuitNilGet2|tail := scrutinee ==|return eqCardConsIntConsSuitNilGet|func eqCardConsIntConsSuitNilGet2?\(card Card\)|return card\.(Rank|Suit)$|return ra == rb$)"""
+    , go: pattern """^(func eqCardConsIntConsSuitNil|scrutinee2? := eqCardConsIntConsSuitNilGet2|tail := scrutinee ==|return eqCardConsIntConsSuitNilGet|func eqCardConsIntConsSuitNilGet2?\(card Card\)|return card\.(Rank|Suit)$|return ra == rb$|func eq\(ra Card, rb Card\) bool \{)"""
     , reason: "Eq for a record is built from Data.Eq's instances for its fields; no line of the example writes it"
     }
   ]
@@ -174,7 +179,7 @@ exceptions =
         }
       , { example: "Expenses"
         , rule: "opener"
-        , go: pattern """^(for _, (row|x2) := range (array|b|expenses) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int32\{4, 2, 2\}\) && every \{|return func\(amount int32\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{)$"""
+        , go: pattern """^(for _, (row|x2) := range (array|b|expenses) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int32\{4, 2, 2\}\) && every \{|return func\(amount int32\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{|if (err2\.Failed && )?result2\.Tag == either\.EitherLeft \{|if err2\.Failed \{)$"""
         , reason: "traverse's and maximumBy's loops are inlined into the code that calls them, and V's apply checks both sides of `ado` on the line of the `atLine case`"
         }
       , { example: "Expenses"
@@ -197,15 +202,15 @@ exceptions =
   realProgram example =
     { example
     , rule: "unmapped-go"
-    , go: pattern """^(type \w+ struct \{|const \(|[A-Z]\w* +[\w\[\]\.\*\(\) ]+|\w+ = iota|\w+(Left|Right)|Right struct\{\}|var No\w+ = \w+\{Tag: maybe\.TagNothing\}|func (Left|Right|Just)\w*\(.*|return (Either|Maybe)\w+\{Tag: .*|func Either\w+FromResults\(.*|if err != nil \{|return (Left|Right)\w*\(.*)$"""
+    , go: pattern """^(type \w+ struct \{|const \(|[A-Z]\w* +[\w\[\]\.\*\(\) ]+|\w+ = iota|\w+(Left|Right)|Right struct\{\}|var No\w+ = \w+\{Tag: maybe\.TagNothing\}|func (Left|Right|Just)\w*\(.*|return (Either|Maybe)\w+\{Tag: .*|func Either\w+FromResults\(.*|if err\d*\.Failed \{|return (Left|Right)\w*\(.*)$"""
     , reason: "the structs of the program's records and of Either and Maybe at its types, their constructors, and the helper that turns a (value, err) result back into an Either: Iris writes them without a line"
     }
 
   valueAndErrorBind example =
     { example
     , rule: "opener"
-    , go: pattern """^if err != nil \{$"""
-    , reason: "a case on an Either result is Go's `value, err := …; if err != nil`: the test is the `case`, its body the `Left` branch"
+    , go: pattern """^if err\.Failed \{$"""
+    , reason: "a case on an Either result is Go's `value, err := …; if err.Failed`: the test is the `case`, its body the `Left` branch"
     }
 
 -- | Block openers whose whole body maps to one PureScript line that isn't the opener's.
