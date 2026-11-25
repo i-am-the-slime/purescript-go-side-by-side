@@ -80,23 +80,13 @@ exceptions =
     }
   , { example: "Closures"
     , rule: "opener"
-    , go: pattern """^(for _, rule := range \[\]shared\.Rule\{\{Name: "positive"|\}\}, \{Name: "(small|even)"|\}\}\} \{$)"""
-    , reason: "the array of records written in `rules` is spread over the lines of the for_ that loops over it; each function literal's body goes to its lambda"
-    }
-  , { example: "Closures"
-    , rule: "opener"
-    , go: pattern """^(rules := \[\]shared\.Rule\{\{Name: "positive"|for _, rule := range rules \{$)"""
-    , reason: "the literal `rules limit` builds is hoisted out of both loops; its records go to `rules`, and the loops have no line of their own after it, so the inner one takes the literal's last"
+    , go: pattern """^(rules := \[\]shared\.Rule\{\{Name: "positive"|\}\}, \{Name: "(small|even)")"""
+    , reason: "the literal `rules limit` builds is hoisted out of both loops and stays on the line of the call; each function literal's body goes to its lambda in `rules`"
     }
   , { example: "Threads2"
     , rule: "opener"
     , go: pattern """^((Go_IO_Internal_ffi|internal)\.BothUnitImpl\(func\(\) \{|\}, func\(\) \{)$"""
     , reason: "concurrently_'s two actions are written on their own lines; the call that passes them stays on concurrently_"
-    }
-  , { example: "Quicksort"
-    , rule: "opener"
-    , go: pattern """^if item <= pivot \{$"""
-    , reason: "the scan loop is `partition`'s helper inlined at the Go level; its loop now sits on the `scan` call, but the test inside keeps a line of `quicksort` rather than carrying the helper's"
     }
   , { example: "Routes"
     , rule: "opener"
@@ -191,11 +181,6 @@ exceptions =
         , rule: "unmapped-go"
         , go: pattern """^(func reportColumn\(text string\) string \{|return string\(appendReportColumn\(nil, text\)\))$"""
         , reason: "the string-building copy of a where helper is called through a wrapper Iris writes without a line"
-        }
-      , { example: "Todo"
-        , rule: "opener"
-        , go: pattern """^hooks\.UseKey\(\[\]key\.KeyCode\{.*\}, appWhile(Browsing|Adding)\(mode, hooks\.ActionUnit\{Action: func\(\w+ hooks\.Env\) \{$"""
-        , reason: "Iris puts a useKey that comes after another useKey's multi-line action on the line of `app = component \\_ -> do` instead of its own; the action's body has its own lines"
         }
       , { example: "Todo"
         , rule: "opener"
