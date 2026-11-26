@@ -81,7 +81,7 @@ func newModel() model {
 	input.SetWidth(40)
 	return model{
 		todos: []todo{
-			{text: "Port the bindings to Iris", done: true},
+			{text: "Port the bindings to googoo", done: true},
 			{text: "Write the README"},
 			{text: "Ship it"},
 		},

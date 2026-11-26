@@ -24,7 +24,7 @@ import Yoga.React.DOM (text)
 import Yoga.React.DOM.HTML as H
 import Yoga.React.DOM.Internal (css)
 
--- | How fast the Go Iris writes for the example runs next to hand-written Go, and how much code
+-- | How fast the Go googoo writes for the example runs next to hand-written Go, and how much code
 -- | each side took.
 benchmarkPanel :: Example -> Timing -> JSX
 benchmarkPanel example timing = H.section { className: "bench", "aria-label": "Benchmark" }
@@ -72,7 +72,7 @@ benchmarkPanel example timing = H.section { className: "bench", "aria-label": "B
   idiomaticDirectory = "idiomatic/"
 
   runs =
-    [ { name: "Iris → Go", seconds: timing.iris, kind: "iris" }
+    [ { name: "googoo → Go", seconds: timing.iris, kind: "iris" }
     , { name: sameAlgorithmLabel, seconds: timing.handGo, kind: "go" }
     ]
       <> (Array.fromFoldable timing.idiomaticGo <#> \idiomatic -> { name: "Go, idiomatic", seconds: idiomatic, kind: "go" })
@@ -86,7 +86,7 @@ benchmarkPanel example timing = H.section { className: "bench", "aria-label": "B
     , H.span { className: "value" } (seconds run.seconds)
     ]
 
--- | How much code a real program takes in PureScript, in the Go Iris writes for it and in Go
+-- | How much code a real program takes in PureScript, in the Go googoo writes for it and in Go
 -- | written by hand, and how fast the two Gos run.
 showcasePanel :: Example -> Showcase -> JSX
 showcasePanel example showcase = H.section { className: "bench", "aria-label": "Real program" } $
@@ -95,7 +95,7 @@ showcasePanel example showcase = H.section { className: "bench", "aria-label": "
       [ H.span { className: "caption" } "Lines of code"
       , H.span {} [ H.b {} (show (codeLines example.purs)), text " PureScript" ]
       , H.span {} [ H.b {} (show (sum (codeLines <<< _.text <$> example.hand))), text " Go by hand" ]
-      , H.span {} [ H.b {} (show (codeLines example.go)), text " Go from Iris" ]
+      , H.span {} [ H.b {} (show (codeLines example.go)), text " Go from googoo" ]
       ]
   , H.p { className: "note" } [ H.span {} showcase.note ]
   ]
@@ -124,7 +124,7 @@ showcasePanel example showcase = H.section { className: "bench", "aria-label": "
   barsLabel = if showcase.measure == RequestsPerSecond then "Requests per second, longer is faster" else "Run time, shorter is faster"
 
   bars run =
-    [ bar run.input { name: "Iris → Go", value: run.iris, kind: "iris" } (longest run)
+    [ bar run.input { name: "googoo → Go", value: run.iris, kind: "iris" } (longest run)
     , bar run.input { name: "Go by hand", value: run.handGo, kind: "go" } (longest run)
     ]
 
@@ -138,20 +138,20 @@ showcasePanel example showcase = H.section { className: "bench", "aria-label": "
 
   shown value = if showcase.measure == RequestsPerSecond then thousands value <> "/s" else seconds value
 
--- | HTTP and protobuf libraries written in PureScript, compiled by Iris, against their usual Go
+-- | HTTP and protobuf libraries written in PureScript, compiled by googoo, against their usual Go
 -- | counterparts.
 librariesView :: JSX
 librariesView = H.div { className: "libraries" }
-  [ H.p { className: "lede" } "Two libraries written in PureScript and compiled by Iris, against what Go programmers would use instead. No line pairing here: these are whole libraries."
+  [ H.p { className: "lede" } "Two libraries written in PureScript and compiled by googoo, against what Go programmers would use instead. No line pairing here: these are whole libraries."
   , H.section {}
       [ H.h3 {} "HTTP server: yoga-go-http-om vs net/http"
-      , H.p { className: "note" } "Requests per second for the same route, more is better. Speed is yoga's as a share of net/http's."
+      , H.p { className: "note" } "Requests per second for the same route, more is better. Speed is yoga's as a share of net/http's. From yoga-go-http-om's README: oha on loopback, median of three 10 second runs, timed with an earlier googoo than this page's."
       , table [ "Connections", "yoga-go-http-om", "net/http by hand", "Speed" ] (httpRow <$> httpRuns)
       ]
   , H.section {}
       [ H.h3 {} "Protobuf: yoga vs protoc-gen-go"
-      , H.p { className: "note" } "Nanoseconds per message, less is better. Speed is yoga's as a share of protoc-gen-go's: 200% is twice as fast."
-      , table [ "Message", "yoga (Iris)", "protoc-gen-go", "Speed" ] (protobufRow <$> protobufRuns)
+      , H.p { className: "note" } "Nanoseconds per message, less is better. Speed is yoga's as a share of protoc-gen-go's: 200% is twice as fast. From yoga-protobuf's README: median of seven runs, timed with googoo 0.1.17-go.2."
+      , table [ "Message", "yoga (googoo)", "protoc-gen-go", "Speed" ] (protobufRow <$> protobufRuns)
       ]
   ]
   where

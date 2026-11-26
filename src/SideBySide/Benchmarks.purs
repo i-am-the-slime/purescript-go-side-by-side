@@ -1,4 +1,4 @@
--- | How fast the Go Iris writes runs next to Go written by hand, and how much code each takes.
+-- | How fast the Go googoo writes runs next to Go written by hand, and how much code each takes.
 module SideBySide.Benchmarks
   ( Timing
   , Runner
@@ -50,34 +50,34 @@ type Measured = { machine :: String, timings :: Array Timing }
 -- | The Perceus benchmarks (Koka's and Roc's), ported to PureScript and to plain Go.
 measured :: Measured
 measured =
-  { machine: "Median of 7 rounds on Mark's Mac, 2026-11-24; each round runs Iris's program, the same-algorithm Go and the idiomatic Go once, back to back. Iris 0.1.18-go.1 release candidate (the same code as the release), Go 1.27.4 with GOEXPERIMENT=simd. Load average 1.9 before the run and 7.3 after it, mostly from the same-algorithm RBTree Go, whose garbage collector keeps six cores busy. \"Same algorithm\" is Koka's and Roc's Perceus benchmark ported to plain Go; Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
+  { machine: "Best of 5 rounds on Mark's Mac (Apple M5 Max, 18 cores), 2026-11-26; each round runs googoo's program, the same-algorithm Go and the idiomatic Go once, back to back, after a round to warm up. googoo 0.1.18-go.5, Go 1.27.4 with GOEXPERIMENT=simd, GOMAXPROCS unset. Not a quiet machine: Spotlight was indexing, load average about 6 before the run and 7 after it. \"Same algorithm\" is Koka's and Roc's Perceus benchmark ported to plain Go; Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
   , timings:
-      [ timing "NQueens" "n = 13" 0.397 0.436 (Just 0.323) [ roc 1.47, koka 0.38 ] (Just "With the same algorithm both sides copy a placement to add a queen and stop checking at the first queen that attacks; Iris is a little faster. Idiomatic Go backtracks in one slice and allocates nothing, and beats Iris.")
-      , timing "RBTree" "4.2 M inserts" 0.317 2.21 (Just 0.173) [ roc 0.75, koka 0.28 ] (Just "The same-algorithm Go builds a new path of nodes at every insert and spends most of its time collecting garbage; the tree Iris builds is never shared, so Iris updates its nodes in place. A Go programmer would write a mutable tree with parent pointers in the first place, and that is almost twice as fast as Iris.")
-      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.64 2.18 Nothing [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so Iris copies them instead of updating them in place. To keep old versions of a tree, Go needs a persistent tree like this one too: copying a mutable tree at every checkpoint would take quadratic time, so the same-algorithm Go is the idiomatic Go here.")
-      , timing "Deriv" "10 derivatives" 0.727 0.712 Nothing [ roc 1.12, koka 0.33 ] (Just "Derivatives share subexpressions, so Go keeps the expression nodes immutable too: the same-algorithm Go is the idiomatic Go here. The two are about as fast.")
-      , timing "CFold" "depth 20" 0.141 0.293 (Just 0.103) [ roc 0.094, koka 0.051 ] (Just "The same-algorithm Go allocates a node for every rewrite and is half as fast as Iris. Idiomatic Go relinks and overwrites the nodes in place and is faster than Iris.")
-      , timing "Quicksort" "1 M numbers" 0.062 0.099 (Just 0.040) [ { name: "Roc RC1", seconds: 0.070 } ] (Just "The same-algorithm Go is Roc's Lomuto quicksort with a comparison function, and Iris beats it. Idiomatic Go calls slices.Sort, a pattern-defeating quicksort, and is faster than Iris.")
-      , timing "SumReadings" "10,000 numbers, summed 100,000 times" 0.076 0.550 Nothing [] (Just simdNote)
-      , timing "DotProduct" "10,000 pairs, 100,000 times" 0.153 0.780 Nothing [] (Just simdNote)
-      , timing "PricesWithTax" "10,000 prices, 100,000 tax rates" 0.103 0.761 Nothing [] (Just simdNote)
-      , timing "HighestAndLowest" "10,000 Ints, 100,000 times" 0.074 0.473 Nothing [] (Just (simdNote <> " PureScript's Int is 32 bits, so a vector holds four of them; the Go uses int, as Go programmers do."))
+      [ timing "NQueens" "n = 13" 0.414 0.451 (Just 0.334) [ roc 1.47, koka 0.38 ] (Just "With the same algorithm both sides copy a placement to add a queen and stop checking at the first queen that attacks; googoo is a little faster. Idiomatic Go backtracks in one slice and allocates nothing, and beats googoo.")
+      , timing "RBTree" "4.2 M inserts" 0.318 2.43 (Just 0.193) [ roc 0.75, koka 0.28 ] (Just "The same-algorithm Go builds a new path of nodes at every insert and spends most of its time collecting garbage; the tree googoo builds is never shared, so googoo updates its nodes in place. A Go programmer would write a mutable tree with parent pointers in the first place, and that is about 1.6 times as fast as googoo.")
+      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.94 2.39 Nothing [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so googoo copies them instead of updating them in place. To keep old versions of a tree, Go needs a persistent tree like this one too: copying a mutable tree at every checkpoint would take quadratic time, so the same-algorithm Go is the idiomatic Go here.")
+      , timing "Deriv" "10 derivatives" 0.802 0.774 Nothing [ roc 1.12, koka 0.33 ] (Just "Derivatives share subexpressions, so Go keeps the expression nodes immutable too: the same-algorithm Go is the idiomatic Go here. The two are about as fast.")
+      , timing "CFold" "depth 20" 0.145 0.318 (Just 0.112) [ roc 0.094, koka 0.051 ] (Just "The same-algorithm Go allocates a node for every rewrite and is half as fast as googoo. Idiomatic Go relinks and overwrites the nodes in place and is faster than googoo.")
+      , timing "Quicksort" "1 M numbers" 0.069 0.105 (Just 0.042) [ { name: "Roc RC1", seconds: 0.070 } ] (Just "The same-algorithm Go is Roc's Lomuto quicksort with a comparison function, and googoo beats it. Idiomatic Go calls slices.Sort, a pattern-defeating quicksort, and is faster than googoo.")
+      , timing "SumReadings" "10,000 numbers, summed 100,000 times" 0.083 0.579 Nothing [] (Just simdNote)
+      , timing "DotProduct" "10,000 pairs, 100,000 times" 0.173 0.812 Nothing [] (Just simdNote)
+      , timing "PricesWithTax" "10,000 prices, 100,000 tax rates" 0.108 0.797 Nothing [] (Just simdNote)
+      , timing "HighestAndLowest" "10,000 Ints, 100,000 times" 0.252 0.497 Nothing [] (Just (simdNote <> " PureScript's Int is Go's int, 64 bits, so a NEON vector holds two of them, and NEON has no 64-bit integer max, so each step is a compare and a select. That makes it three times slower than when Int was 32 bits, still twice as fast as the plain loop."))
       ]
   }
   where
   timing example input iris handGo idiomaticGo others note = { example, input, iris, handGo, idiomaticGo, others, note }
-  simdNote = "Iris runs the fold on NEON vectors, several lanes and four accumulators at a time (foldLanes in main_neon.go). Go's compiler doesn't vectorize, so the plain loop a Go programmer writes handles one element at a time, waiting for each addition. The arrays are built from the command line's size, so they exist when the fold runs."
+  simdNote = "googoo runs the fold on NEON vectors, several lanes and four accumulators at a time (foldLanes in main_neon.go). Go's compiler doesn't vectorize, so the plain loop a Go programmer writes handles one element at a time, waiting for each addition. The arrays are built from the command line's size, so they exist when the fold runs."
   roc seconds = { name: "Roc", seconds }
   koka seconds = { name: "Koka", seconds }
 
 timingFor :: String -> Maybe Timing
 timingFor name = Array.find (\timing -> timing.example == name) measured.timings
 
--- | Iris's speed as a share of hand-written Go's, same algorithm: 100 is as fast, 200 twice as fast.
+-- | googoo's speed as a share of hand-written Go's, same algorithm: 100 is as fast, 200 twice as fast.
 percentOfHandGo :: Timing -> Int
 percentOfHandGo timing = percentOf timing.handGo timing
 
--- | Iris's speed as a share of idiomatic Go's, when there is idiomatic Go of its own.
+-- | googoo's speed as a share of idiomatic Go's, when there is idiomatic Go of its own.
 percentOfIdiomaticGo :: Timing -> Maybe Int
 percentOfIdiomaticGo timing = (_ `percentOf` timing) <$> timing.idiomaticGo
 
@@ -112,7 +112,7 @@ httpRuns =
 -- | Nanoseconds per operation, less is better.
 type ProtobufRun = { message :: String, direction :: String, yoga :: Number, protocGenGo :: Number }
 
--- | Yoga's protobuf codec, compiled by Iris, against the code protoc-gen-go writes.
+-- | Yoga's protobuf codec, compiled by googoo, against the code protoc-gen-go writes.
 protobufRuns :: Array ProtobufRun
 protobufRuns =
   [ run "nested" "encode" 143.0 618.0
@@ -125,7 +125,7 @@ protobufRuns =
   where
   run message direction yoga protocGenGo = { message, direction, yoga, protocGenGo }
 
--- | A real program, written in PureScript and compiled by Iris, next to the Go a Go programmer
+-- | A real program, written in PureScript and compiled by googoo, next to the Go a Go programmer
 -- | would write for it, timed on the same input, or, where speed isn't the point, with what each
 -- | side's compiler checks.
 type Showcase =
@@ -153,21 +153,21 @@ showcases :: Array Showcase
 showcases =
   [ { example: "BookShelf"
     , measure: RequestsPerSecond
-    , runs: [ run "GET /books/2, 50 connections" 95940.0 120861.0, run "GET /books/2, 200 connections" 131474.0 132809.0 ]
+    , runs: [ run "GET /books/2, 50 connections" 95460.0 116035.0, run "GET /books/2, 200 connections" 124001.0 125956.0 ]
     , checks: Nothing
-    , note: "Requests per second with oha, median of three 8 second runs on loopback. The hand-written server uses net/http's ServeMux and encoding/json. On top of what the Go does, yoga-go-http-om checks that the JSON body has every field at its type and answers a 400 that lists every field that didn't parse."
+    , note: "Requests per second with oha, median of three 8 second runs on loopback, googoo 0.1.18-go.5 on Mark's Mac, 2026-11-26. The hand-written server uses net/http's ServeMux and encoding/json. On top of what the Go does, yoga-go-http-om checks that the JSON body has every field at its type and answers a 400 that lists every field that didn't parse."
     }
   , { example: "Invoice"
     , measure: Seconds
-    , runs: [ run "an order of 100,000 lines, 1.8 MB" 0.0231 0.0141 ]
+    , runs: [ run "an order of 100,000 lines, 1.8 MB" 0.0239 0.0139 ]
     , checks: Nothing
-    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac. The Go uses the code protoc-gen-go writes. Encoding and decoding messages over and over, as a server does, yoga's codec is 1.2 to 4.3 times as fast as protoc-gen-go's (see Libraries against Go's own). A program that encodes one big message once is slower: yoga's writer starts small, and the encoding starts over in a writer twice the size until it fits."
+    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac, googoo 0.1.18-go.5, 2026-11-26. The Go uses the code protoc-gen-go writes. Encoding and decoding messages over and over, as a server does, yoga's codec is 1.2 to 4.3 times as fast as protoc-gen-go's (see Libraries against Go's own). A program that encodes one big message once is slower: yoga's writer starts small, and the encoding starts over in a writer twice the size until it fits."
     }
   , { example: "Expenses"
     , measure: Seconds
-    , runs: [ run "100,000 rows, 3.4 MB" 0.0258 0.0218 ]
+    , runs: [ run "100,000 rows, 3.4 MB" 0.0251 0.0220 ]
     , checks: Nothing
-    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac. The Go reads the file with encoding/csv and checks dates with time.Parse."
+    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac, googoo 0.1.18-go.5, 2026-11-26. The Go reads the file with encoding/csv and checks dates with time.Parse."
     }
   , { example: "Todo"
     , measure: Seconds
@@ -190,7 +190,7 @@ showcases =
   where
   run input iris handGo = { input, iris, handGo }
 
--- | Iris's speed as a share of the hand-written Go's: 100 is as fast, 200 twice as fast.
+-- | googoo's speed as a share of the hand-written Go's: 100 is as fast, 200 twice as fast.
 percentOfHandGoIn :: Measure -> ShowcaseRun -> Int
 percentOfHandGoIn measure { iris, handGo } = Int.round (100.0 * share)
   where

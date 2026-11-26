@@ -58,7 +58,7 @@ app = component \_ -> do
     in Tea.view (screen all (shownRows <#> Tea.content) current field)
   where
   startingTodos =
-    [ { text: "Port the bindings to Iris", done: true }
+    [ { text: "Port the bindings to googoo", done: true }
     , { text: "Write the README", done: false }
     , { text: "Ship it", done: false }
     ]

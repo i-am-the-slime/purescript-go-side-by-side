@@ -68,7 +68,7 @@ rail :: { chapters :: Array Chapter, shown :: String, choose :: String -> Effect
 rail = component "Rail" \{ chapters, shown, choose } -> React.do
   pure $ H.nav { "aria-label": "Examples" }
     [ H.h1 {} "PureScript and Go, line by line"
-    , H.p { className: "lede" } "What Iris writes for each example. Hover a line number on either side to see where it comes from, or a name for its type."
+    , H.p { className: "lede" } "What googoo writes for each example. Hover a line number on either side to see where it comes from, or a name for its type."
     , H.select { id: "picker", value: shown, onChange: choose } ((chapters <#> optionGroup) <> [ librariesOption ])
     , H.div { className: "list" } ((chapters >>= chapterButtons shown choose) <> librariesButtons shown choose)
     ]
@@ -106,7 +106,7 @@ heading entry = H.div { className: "intro" }
       <> (Array.fromFoldable (showcaseFor entry.example.name) <#> showcasePanel entry.example)
   )
 
--- | Both panes for one example, the Go pane one file at a time: the files Iris wrote, then any
+-- | Both panes for one example, the Go pane one file at a time: the files googoo wrote, then any
 -- | Go written by hand for the example. The page keys them by the example, so each example starts
 -- | with fresh editors and nothing lit. Lighting Go lines in another file switches the Go pane to
 -- | that file, unless it shows the Go written by hand.

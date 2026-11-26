@@ -72,7 +72,7 @@ linePartners pairs side line = case side of
   Go -> Map.lookup line (un Pairing pairs).goToPureScript >>= fromPureScript pairs
   PureScript -> fromPureScript pairs line
 
--- | Everything that belongs with the stretch of Go under a position, when Iris inlined it from
+-- | Everything that belongs with the stretch of Go under a position, when googoo inlined it from
 -- | another PureScript line.
 spanPartners :: Pairing -> Position -> Maybe Partners
 spanPartners pairs { line, column } = spanOrigin >>= fromPureScript pairs

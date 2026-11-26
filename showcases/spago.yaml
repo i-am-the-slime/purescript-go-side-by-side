@@ -28,28 +28,7 @@ package:
     - yoga-om: ">=1.5.2 <2.0.0"
     - yoga-protobuf: "*"
 workspace:
+  packageSet:
+    url: https://raw.githubusercontent.com/rowtype-yoga/purescript-go-package-sets/go-0.1.18-20261126.3/packages.json
   extraPackages:
-    yoga-go-http-om:
-      path: /Users/mark/Developer/yoga-go-http-om-ws-showcase
-    yoga-protobuf:
-      path: /Users/mark/Developer/purescript-yoga-protobuf
-    go-bytes:
-      git: https://github.com/i-am-the-slime/purescript-go.git
-      ref: 353775e4356f0146917c3b0ace5a99d489009190
-      subdir: packages/go-bytes
-    go-http:
-      git: https://github.com/i-am-the-slime/purescript-go.git
-      ref: 353775e4356f0146917c3b0ace5a99d489009190
-      subdir: packages/go-http
-    go-io:
-      path: /Users/mark/Developer/purescript-go-ws-readable/packages/go-io
-    bubbletea:
-      path: /Users/mark/Developer/purescript-bubbletea-ws-io
-    bubbles:
-      path: /Users/mark/Developer/purescript-bubbles-ws-io
-    lipgloss:
-      path: /Users/mark/Developer/purescript-lipgloss
-    go-os:
-      git: https://github.com/i-am-the-slime/purescript-go.git
-      ref: 353775e4356f0146917c3b0ace5a99d489009190
-      subdir: packages/go-os
+    validation: 6.0.1

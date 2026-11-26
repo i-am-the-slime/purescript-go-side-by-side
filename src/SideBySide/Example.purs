@@ -30,11 +30,11 @@ type Example =
 
 type GoFile = { file :: String, start :: Int }
 
--- | Go written by hand to do what the example does, to compare with what Iris writes.
+-- | Go written by hand to do what the example does, to compare with what googoo writes.
 type HandFile = { file :: String, text :: String }
 
 -- | Columns `from` up to `to` of a Go line that come from another PureScript line than the line
--- | itself, such as a `let` Iris inlined. Lines count from 1, columns from 0 in UTF-16 code units.
+-- | itself, such as a `let` googoo inlined. Lines count from 1, columns from 0 in UTF-16 code units.
 type GoSpan = { line :: Int, from :: Int, to :: Int, origin :: Int }
 
 type Chapter = { title :: String, entries :: Array Entry }

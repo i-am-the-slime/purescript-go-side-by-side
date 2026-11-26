@@ -1,4 +1,4 @@
--- | PureScript on the left, the Go Iris writes for it on the right; hovering a line lights up its partners.
+-- | PureScript on the left, the Go googoo writes for it on the right; hovering a line lights up its partners.
 module Main (main) where
 
 import Prelude

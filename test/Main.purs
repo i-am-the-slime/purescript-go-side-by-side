@@ -35,11 +35,11 @@ main = runSpecAndExitProcess [ consoleReporter ] do
 
 benchmarksSpec :: Spec Unit
 benchmarksSpec = describe "Benchmarks" do
-  it "gives Iris's speed as a share of hand-written Go's" do
+  it "gives googoo's speed as a share of hand-written Go's" do
     percentOfHandGo (timing 0.5 1.0) `shouldEqual` 200
     percentOfHandGo (timing 1.0 0.72) `shouldEqual` 72
 
-  it "gives Iris's speed as a share of idiomatic Go's only where there is idiomatic Go" do
+  it "gives googoo's speed as a share of idiomatic Go's only where there is idiomatic Go" do
     percentOfIdiomaticGo ((timing 0.5 1.0) { idiomaticGo = Just 0.25 }) `shouldEqual` Just 50
     percentOfIdiomaticGo (timing 0.5 1.0) `shouldEqual` Nothing
 
