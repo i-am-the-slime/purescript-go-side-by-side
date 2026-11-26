@@ -150,7 +150,7 @@ exceptions =
     }
   , { example: "Classes"
     , rule: "unmapped-go"
-    , go: pattern """^(type Card struct \{|Rank int32|Suit Suit)$"""
+    , go: pattern """^(type Card struct \{|Rank int|Suit Suit)$"""
     , reason: "a record struct is named after its synonym once all Go is written, when the synonym's line is no longer known"
     }
   , { example: "Classes"
@@ -164,7 +164,7 @@ exceptions =
     <>
       [ { example: "BookShelf"
         , rule: "opener"
-        , go: pattern """^(case maybe\.Tag(Just|Nothing):|default: // maybe\.TagNothing|result3 = func\(book shared\.Book\) bool \{)$"""
+        , go: pattern """^(case maybe\.Tag(Just|Nothing):|default: // maybe\.Tag(Just|Nothing)|result3 = func\(book shared\.Book\) bool \{)$"""
         , reason: "the branches of a `case` in a handler's do block send the reply, which `handle do` builds, and `writtenBy`'s lambda is on its own line after `maybe`"
         }
       , { example: "Invoice"
@@ -179,13 +179,8 @@ exceptions =
         }
       , { example: "Expenses"
         , rule: "opener"
-        , go: pattern """^(for _, (row|x2) := range (array|b|expenses) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int32\{4, 2, 2\}\) && every \{|return func\(amount int32\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{|if (err2\.Failed && )?result2\.Tag == either\.EitherLeft \{|if err2\.Failed \{)$"""
+        , go: pattern """^(for _, (row|x2) := range (array|b|expenses) \{|if !arraypkg\.Eq\(eq\.EqString, row\.Fields, \[\]string\{""\}\) \{|if arraypkg\.Eq\(eq\.EqInt, mapped, \[\]int\{4, 2, 2\}\) && every \{|return func\(amount int\) Expense \{|if result\.Tag == EitherArrayStringFnIntExpenseLeft.*\{|if result4\.Tag == either\.EitherArrayStringIntLeft \{|if (err2\.Failed && )?result2\.Tag == either\.EitherLeft \{|if err2\.Failed \{)$"""
         , reason: "traverse's and maximumBy's loops are inlined into the code that calls them, and V's apply checks both sides of `ado` on the line of the `atLine case`"
-        }
-      , { example: "Expenses"
-        , rule: "unmapped-go"
-        , go: pattern """^(func reportColumn\(text string\) string \{|return string\(appendReportColumn\(nil, text\)\))$"""
-        , reason: "the string-building copy of a where helper is called through a wrapper Iris writes without a line"
         }
       , { example: "Todo"
         , rule: "opener"
