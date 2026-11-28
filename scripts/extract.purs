@@ -78,16 +78,16 @@ exampleNames project = do
 examplesDir :: String -> String
 examplesDir project = pathJoin project "src/Ex"
 
--- | The Iris that compiles the examples: `EXAMPLES_IRIS`, else `IRIS`, else the one on the PATH.
+-- | The Iris that compiles the examples: `EXAMPLES_IRIS`, else `IRIS`, else googoo on the PATH.
 iris :: forall r. Om r () String
 iris = do
   examplesIris <- lookupEnv "EXAMPLES_IRIS" # liftEffect
   scriptIris <- lookupEnv "IRIS" # liftEffect
-  pure (fromMaybe "iris" (examplesIris <|> scriptIris))
+  pure (fromMaybe "googoo" (examplesIris <|> scriptIris))
 
--- | The Iris whose language server answers the hovers: `IRIS`, else the one on the PATH.
+-- | The Iris whose language server answers the hovers: `IRIS`, else googoo on the PATH.
 languageServer :: forall r. Om r () String
-languageServer = fromMaybe "iris" <$> (lookupEnv "IRIS" # liftEffect)
+languageServer = fromMaybe "googoo" <$> (lookupEnv "IRIS" # liftEffect)
 
 -- | Asks for a directive before every statement when this Iris can write them.
 lineDirectivesFlag :: forall r. Om r () (Maybe String)

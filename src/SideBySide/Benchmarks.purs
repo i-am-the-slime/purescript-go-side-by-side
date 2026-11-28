@@ -50,18 +50,18 @@ type Measured = { machine :: String, timings :: Array Timing }
 -- | The Perceus benchmarks (Koka's and Roc's), ported to PureScript and to plain Go.
 measured :: Measured
 measured =
-  { machine: "Best of 5 rounds on Mark's Mac (Apple M5 Max, 18 cores), 2026-11-26; each round runs googoo's program, the same-algorithm Go and the idiomatic Go once, back to back, after a round to warm up. googoo 0.1.18-go.5, Go 1.27.4 with GOEXPERIMENT=simd, GOMAXPROCS unset. Not a quiet machine: Spotlight was indexing, load average about 6 before the run and 7 after it. \"Same algorithm\" is Koka's and Roc's Perceus benchmark ported to plain Go; Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
+  { machine: "Best of 5 rounds on Mark's Mac (Apple M5 Max, 18 cores), 2026-11-28; each round runs googoo's program, the same-algorithm Go and the idiomatic Go once, back to back, after a round to warm up. googoo 0.1.18-go.13 with iris-go v0.9.1, Go 1.27.4 with GOEXPERIMENT=simd, GOMAXPROCS unset. Not a quiet machine: other jobs were running, load average about 4 before the run and 8 after it. \"Same algorithm\" is Koka's and Roc's Perceus benchmark ported to plain Go; Roc (alpha) and Koka were timed in an earlier run, with lists for N-queens."
   , timings:
-      [ timing "NQueens" "n = 13" 0.414 0.451 (Just 0.334) [ roc 1.47, koka 0.38 ] (Just "With the same algorithm both sides copy a placement to add a queen and stop checking at the first queen that attacks; googoo is a little faster. Idiomatic Go backtracks in one slice and allocates nothing, and beats googoo.")
-      , timing "RBTree" "4.2 M inserts" 0.318 2.43 (Just 0.193) [ roc 0.75, koka 0.28 ] (Just "The same-algorithm Go builds a new path of nodes at every insert and spends most of its time collecting garbage; the tree googoo builds is never shared, so googoo updates its nodes in place. A Go programmer would write a mutable tree with parent pointers in the first place, and that is about 1.6 times as fast as googoo.")
-      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.94 2.39 Nothing [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so googoo copies them instead of updating them in place. To keep old versions of a tree, Go needs a persistent tree like this one too: copying a mutable tree at every checkpoint would take quadratic time, so the same-algorithm Go is the idiomatic Go here.")
-      , timing "Deriv" "10 derivatives" 0.802 0.774 Nothing [ roc 1.12, koka 0.33 ] (Just "Derivatives share subexpressions, so Go keeps the expression nodes immutable too: the same-algorithm Go is the idiomatic Go here. The two are about as fast.")
-      , timing "CFold" "depth 20" 0.145 0.318 (Just 0.112) [ roc 0.094, koka 0.051 ] (Just "The same-algorithm Go allocates a node for every rewrite and is half as fast as googoo. Idiomatic Go relinks and overwrites the nodes in place and is faster than googoo.")
-      , timing "Quicksort" "1 M numbers" 0.069 0.105 (Just 0.042) [ { name: "Roc RC1", seconds: 0.070 } ] (Just "The same-algorithm Go is Roc's Lomuto quicksort with a comparison function, and googoo beats it. Idiomatic Go calls slices.Sort, a pattern-defeating quicksort, and is faster than googoo.")
-      , timing "SumReadings" "10,000 numbers, summed 100,000 times" 0.083 0.579 Nothing [] (Just simdNote)
-      , timing "DotProduct" "10,000 pairs, 100,000 times" 0.173 0.812 Nothing [] (Just simdNote)
-      , timing "PricesWithTax" "10,000 prices, 100,000 tax rates" 0.108 0.797 Nothing [] (Just simdNote)
-      , timing "HighestAndLowest" "10,000 Ints, 100,000 times" 0.252 0.497 Nothing [] (Just (simdNote <> " PureScript's Int is Go's int, 64 bits, so a NEON vector holds two of them, and NEON has no 64-bit integer max, so each step is a compare and a select. That makes it three times slower than when Int was 32 bits, still twice as fast as the plain loop."))
+      [ timing "NQueens" "n = 13" 0.391 0.421 (Just 0.315) [ roc 1.47, koka 0.38 ] (Just "With the same algorithm both sides copy a placement to add a queen and stop checking at the first queen that attacks; googoo is a little faster. Idiomatic Go backtracks in one slice and allocates nothing, and beats googoo.")
+      , timing "RBTree" "4.2 M inserts" 0.297 2.15 (Just 0.166) [ roc 0.75, koka 0.28 ] (Just "The same-algorithm Go builds a new path of nodes at every insert and spends most of its time collecting garbage; the tree googoo builds is never shared, so googoo updates its nodes in place. A Go programmer would write a mutable tree with parent pointers in the first place, and that is about 1.8 times as fast as googoo.")
+      , timing "RBTreeCk" "4.2 M inserts, every 5th tree kept" 1.77 2.09 Nothing [ roc 1.38, koka 0.63 ] (Just "Every kept tree shares nodes with the next, so googoo copies them instead of updating them in place. To keep old versions of a tree, Go needs a persistent tree like this one too: copying a mutable tree at every checkpoint would take quadratic time, so the same-algorithm Go is the idiomatic Go here.")
+      , timing "Deriv" "10 derivatives" 0.674 0.687 Nothing [ roc 1.12, koka 0.33 ] (Just "Derivatives share subexpressions, so Go keeps the expression nodes immutable too: the same-algorithm Go is the idiomatic Go here. The two are about as fast.")
+      , timing "CFold" "depth 20" 0.131 0.262 (Just 0.097) [ roc 0.094, koka 0.051 ] (Just "The same-algorithm Go allocates a node for every rewrite and is half as fast as googoo. Idiomatic Go relinks and overwrites the nodes in place and is faster than googoo.")
+      , timing "Quicksort" "1 M numbers" 0.064 0.095 (Just 0.040) [ { name: "Roc RC1", seconds: 0.070 } ] (Just "The same-algorithm Go is Roc's Lomuto quicksort with a comparison function, and googoo beats it. Idiomatic Go calls slices.Sort, a pattern-defeating quicksort, and is faster than googoo.")
+      , timing "SumReadings" "10,000 numbers, summed 100,000 times" 0.074 0.541 Nothing [] (Just simdNote)
+      , timing "DotProduct" "10,000 pairs, 100,000 times" 0.148 0.761 Nothing [] (Just simdNote)
+      , timing "PricesWithTax" "10,000 prices, 100,000 tax rates" 0.099 0.746 Nothing [] (Just simdNote)
+      , timing "HighestAndLowest" "10,000 Ints, 100,000 times" 0.224 0.467 Nothing [] (Just (simdNote <> " PureScript's Int is Go's int, 64 bits, so a NEON vector holds two of them, and NEON has no 64-bit integer max, so each step is a compare and a select. That makes it three times slower than when Int was 32 bits, still twice as fast as the plain loop."))
       ]
   }
   where
@@ -153,21 +153,21 @@ showcases :: Array Showcase
 showcases =
   [ { example: "BookShelf"
     , measure: RequestsPerSecond
-    , runs: [ run "GET /books/2, 50 connections" 95460.0 116035.0, run "GET /books/2, 200 connections" 124001.0 125956.0 ]
+    , runs: [ run "GET /books/2, 50 connections" 92287.0 114798.0, run "GET /books/2, 200 connections" 126740.0 126925.0 ]
     , checks: Nothing
-    , note: "Requests per second with oha, median of three 8 second runs on loopback, googoo 0.1.18-go.5 on Mark's Mac, 2026-11-26. The hand-written server uses net/http's ServeMux and encoding/json. On top of what the Go does, yoga-go-http-om checks that the JSON body has every field at its type and answers a 400 that lists every field that didn't parse."
+    , note: "Requests per second with oha, median of three 8 second runs on loopback, googoo 0.1.18-go.13 on Mark's Mac, 2026-11-28, with the two servers taking turns at 200 connections. The hand-written server uses net/http's ServeMux and encoding/json. On top of what the Go does, yoga-go-http-om checks that the JSON body has every field at its type and answers a 400 that lists every field that didn't parse."
     }
   , { example: "Invoice"
     , measure: Seconds
-    , runs: [ run "an order of 100,000 lines, 1.8 MB" 0.0239 0.0139 ]
+    , runs: [ run "an order of 100,000 lines, 1.8 MB" 0.0242 0.0143 ]
     , checks: Nothing
-    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac, googoo 0.1.18-go.5, 2026-11-26. The Go uses the code protoc-gen-go writes. Encoding and decoding messages over and over, as a server does, yoga's codec is 1.2 to 4.3 times as fast as protoc-gen-go's (see Libraries against Go's own). A program that encodes one big message once is slower: yoga's writer starts small, and the encoding starts over in a writer twice the size until it fits."
+    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac, googoo 0.1.18-go.13, 2026-11-28. The Go uses the code protoc-gen-go writes. Encoding and decoding messages over and over, as a server does, yoga's codec is 1.2 to 4.3 times as fast as protoc-gen-go's (see Libraries against Go's own). A program that encodes one big message once is slower: yoga's writer starts small, and the encoding starts over in a writer twice the size until it fits."
     }
   , { example: "Expenses"
     , measure: Seconds
-    , runs: [ run "100,000 rows, 3.4 MB" 0.0251 0.0220 ]
+    , runs: [ run "100,000 rows, 3.4 MB" 0.0247 0.0215 ]
     , checks: Nothing
-    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac, googoo 0.1.18-go.5, 2026-11-26. The Go reads the file with encoding/csv and checks dates with time.Parse."
+    , note: "The whole program, start to exit: mean of 30 hyperfine runs on Mark's Mac, googoo 0.1.18-go.13, 2026-11-28. The Go reads the file with encoding/csv and checks dates with time.Parse."
     }
   , { example: "Todo"
     , measure: Seconds

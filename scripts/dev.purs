@@ -30,7 +30,7 @@ main = run do
   xPipe "bun" [ "install", "--silent" ]
   template <- readTextFile "page/template.html"
   write "index.html" ("<!doctype html>\n" <> forVite template)
-  xPipe "iris" [ "build", "--quiet" ]
+  xPipe "googoo" [ "build", "--js", "--quiet" ]
   xPipe "bunx" [ "vite", "--open" ]
   where
   alreadyExtracted = do
@@ -47,15 +47,14 @@ forVite = substitute
 scratchpad :: FilePath
 scratchpad = "/private/tmp/claude-501/-Users-mark-Developer/6b879e15-cbd5-43a2-bd86-225dca16f6f0/scratchpad"
 
--- | The Iris, iris-go and Go the examples are compiled with, unless the environment names others.
+-- | The googoo and Go the examples are compiled with, unless the environment names others. googoo
+-- | builds against the released iris-go runtime unless IRIS_GO names a local one.
 useTheExamplesToolchain :: forall r. Om r () Unit
 useTheExamplesToolchain = do
-  _ <- setEnvUnlessSet "IRIS" "iris"
+  _ <- setEnvUnlessSet "IRIS" "googoo"
   pinnedIris <- fileExists "tools/iris"
   absolutePinnedIris <- (_ / "tools" / "iris") <$> (cwd # liftEffect)
   when pinnedIris (void (setEnvUnlessSet "EXAMPLES_IRIS" absolutePinnedIris))
-  home <- requireEnv "HOME"
-  _ <- setEnvUnlessSet "IRIS_GO" (home / "Developer" / "iris-go")
   _ <- setEnvUnlessSet "GOTOOLCHAIN" "go1.27.4"
   _ <- setEnvUnlessSet "GOEXPERIMENT" "simd"
   pure unit

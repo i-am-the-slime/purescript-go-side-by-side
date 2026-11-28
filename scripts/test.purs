@@ -12,5 +12,5 @@ main :: Effect Unit
 main = run do
   here <- scriptDirectory
   changeDirectory (here / "..")
-  xPipe "iris" [ "build", "--quiet" ]
+  xPipe "googoo" [ "build", "--js", "--quiet" ]
   xPipe "bun" [ "-e", "import(\"./output/Test.Main/index.js\").then(m => m.main())" ]

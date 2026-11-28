@@ -80,8 +80,8 @@ exceptions =
     }
   , { example: "Closures"
     , rule: "opener"
-    , go: pattern """^(rules := \[\]shared\.Rule\{\{Name: "positive"|\}\}, \{Name: "(small|even)")"""
-    , reason: "the literal `rules limit` builds is hoisted out of both loops and stays on the line of the call; each function literal's body goes to its lambda in `rules`"
+    , go: pattern """^mainF\(i, shared\.Rule\{Name: "(positive|small|even)", Check: func\(n int\) bool \{$"""
+    , reason: "the loop over the literal `rules limit` builds is unrolled, one call per rule, on the line of the inner for_; each function literal's body goes to its lambda in `rules`"
     }
   , { example: "Threads2"
     , rule: "opener"
@@ -95,7 +95,7 @@ exceptions =
     }
   , { example: "Sink"
     , rule: "opener"
-    , go: pattern """^if i < 1 \|\| i > 100 \{$"""
+    , go: pattern """^if n < 1 \|\| n > 100 \{$"""
     , reason: "the branch is the `problem` of a let on another line, inlined; the `if` is the guard's own line"
     }
   , { example: "Poly"
@@ -186,11 +186,6 @@ exceptions =
         , rule: "opener"
         , go: pattern """^if props2?\.Selected \{$"""
         , reason: "the `if` of the where helper `pointer`, inlined into the render; its branches carry pointer's line"
-        }
-      , { example: "Todo"
-        , rule: "unmapped-go"
-        , go: pattern """^(type Self struct \{|Emit +func\(TodoItemMessage\) hooks\.ActionUnit|Props +hooks\.ActionProps)$"""
-        , reason: "Bubbletea.Hooks' Self record at the row's props and message type: a struct of the library's type synonym, which Iris writes without a line"
         }
       ]
   where
